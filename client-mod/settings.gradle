@@ -1,0 +1,7 @@
+rootProject.name = 'bloodline-hotkeys'
+
+// Each Minecraft version stays its own Gradle build (they need different Loom plugin ids, mappings and Java versions).
+// Including them here lets one command build all of them, then merge the results into a single jar.
+includeBuild 'mc-1.16.5'
+includeBuild 'mc-1.21.11'
+includeBuild 'mc-26.2'

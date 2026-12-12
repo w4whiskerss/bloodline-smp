@@ -1,0 +1,488 @@
+mode: public
+
+admin-mode: false
+
+recipe-book:
+  force-discover-all:
+    enabled: false
+    join-delay-ticks: 40
+    reload-delay-ticks: 20
+
+worlds:
+  enabled: false
+  disabled:
+    - hub
+
+grace:
+  default-seconds: 300
+
+auto-update:
+  enabled: false
+  github-release-api: "https://api.github.com/repos/w4whiskerss/bloodline-smp/releases/latest"
+  asset-prefix: "bloodline-smp-"
+
+testing:
+  # /bloodlinetest (op only). Leave off on a live server.
+  enable-test-commands: false
+
+admin-panel:
+  enabled: true
+  allowed-usernames:
+    - your_name_here
+
+first-join-selection:
+  chances:
+    aqua: 25.0
+    earthian: 25.0
+    spartan: 25.0
+    raiju: 12.5
+    otzi: 12.5
+    hera: 12.5
+    voider: 25.0
+    verdant: 12.5
+    sanguine: 12.5
+    shrieker: 12.5
+
+discord-webhook:
+  enabled: false
+  mode: webhook
+  url: ""
+  bot-token: ""
+  channel-id: ""
+
+client-mod:
+  enabled: true
+  required: true
+  timeout-seconds: 15
+  # Send ability effects to players with the client mod (everyone else gets the normal vanilla particles).
+  # Players can also switch this off in the client's Mod Menu settings.
+  effects: true
+  debug: false
+
+death:
+  # levels lost on each death (minimum level 1 is kept); 0 = no level loss
+  level-loss: 1
+
+drops:
+  trait-potion-chance: 0.25
+  # on a player's last level (level 1) a death only drops a trait potion, with this chance (1.0 = always)
+  last-level-trait-potion-chance: 1.0
+  # true = potions only drop when another player kills the victim (stops /kill, lava and fall farming)
+  player-kills-only: true
+  blood-drop-chance: 0.08
+  mob-blood-drop-chance: 0.025
+
+bloodlines:
+  aqua:
+    water-strength-amplifier-per-level: 0
+    dolphins-grace-amplifier-at-level-5: 0
+    water-dash:
+      cooldown-seconds: 60
+      cooldown-reduction-per-level: 3
+      water-strength: 1.7
+      land-strength: 1.05
+      strength-per-level: 0.08
+      hit-radius: 1.3
+      hit-radius-per-level: 0.06
+      damage: 3.0
+      damage-per-level: 0.45
+      knockback: 0.9
+      knockback-per-level: 0.05
+    suffocation-curse:
+      duration-seconds: 7
+      duration-seconds-per-level: 0
+      cooldown-seconds: 180
+      cooldown-reduction-per-level: 8
+      range: 18.0
+      range-per-level: 1.0
+      damage-per-second: 0.65
+      damage-per-second-per-level: 0.2
+      air-loss-per-second: 25
+      slowness-amplifier-at-level-5: 1
+    tidal-surge:
+      duration-seconds: 8
+      duration-seconds-per-level: 1
+      cooldown-seconds: 300
+      cooldown-reduction-per-level: 10
+      radius: 4.0
+      radius-per-level: 0.25
+      damage: 2.5
+      damage-per-level: 0.45
+      knockback: 0.95
+      knockback-per-level: 0.05
+      strength-amplifier-at-level-5: 1
+      speed-amplifier-at-level-5: 0
+      dolphins-grace-amplifier-at-level-5: 0
+      teleport-water-world:
+        enabled: false
+        world-name: "bloodline_aqua_realm"
+        spawn-y: 65
+
+  spartan:
+    passive:
+      strength-amplifier-at-level-5: 0
+    fireball:
+      cooldown-seconds: 120
+      cooldown-reduction-per-level: 6
+      hold-seconds: 12
+      speed: 1.35
+      explosion-power: 1.35
+      speed-per-level: 0.06
+      explosion-power-per-level: 0.18
+    flaming-hands:
+      duration-seconds: 25
+      duration-seconds-per-level: 3
+      burn-seconds: 8
+      burn-seconds-per-level: 2
+      damage-per-second: 0.65
+      damage-per-second-per-level: 0.18
+      cooldown-seconds: 600
+      cooldown-reduction-per-level: 20
+    hell-dominion:
+      duration-seconds: 8
+      duration-seconds-per-level: 1
+      cooldown-seconds: 300
+      cooldown-reduction-per-level: 10
+      strength-amplifier-at-level-5: 1
+      speed-amplifier-at-level-5: 0
+      aura-radius: 3.5
+      aura-radius-per-level: 0.15
+      aura-damage-per-second: 0.65
+      aura-damage-per-second-per-level: 0.15
+      hit-burn-seconds: 4
+      hit-burn-seconds-per-level: 0
+      nether-send-radius: 4.0
+      nether-send-max-targets: 1
+      nether-send-preferred-y: 80
+      teleport-fire-world:
+        enabled: false
+        world-name: "bloodline_spartan_realm"
+        spawn-y: 80
+
+  earthian:
+    passive:
+      regen-after-seconds: 20
+      regen-after-seconds-reduction-per-level: 2
+      knockback-multiplier: 0.6
+      knockback-multiplier-improvement-per-level: 0.05
+      fall-damage-multiplier: 0.5
+      fall-damage-multiplier-improvement-per-level: 0.05
+      resistance-amplifier-at-level-5: 1
+    ground-slam:
+      launch-power: 1.9
+      launch-power-per-level: 0.12
+      slam-gravity: 1.6
+      radius: 4.5
+      radius-per-level: 0.35
+      damage: 5.0
+      damage-per-level: 1.0
+      damage-per-fall-block: 0.6
+      cooldown-seconds: 90
+      cooldown-reduction-per-level: 8
+    root-trap:
+      radius: 5.0
+      radius-per-level: 0.35
+      duration-ticks: 100
+      duration-ticks-per-level: 10
+      slowness-amplifier-at-level-5: 4
+      mining-fatigue-amplifier-at-level-5: 2
+      cooldown-seconds: 180
+      cooldown-reduction-per-level: 15
+    worldbreaker:
+      duration-seconds: 8
+      duration-seconds-per-level: 1
+      cooldown-seconds: 300
+      cooldown-reduction-per-level: 12
+      radius: 12.0
+      radius-per-level: 0.9
+      damage: 12.0
+      damage-per-level: 1.2
+      knockback: 2.0
+      knockback-per-level: 0.12
+      resistance-amplifier-at-level-5: 1
+      slow-amplifier-at-level-5: 2
+      tnt-count: 8
+      tnt-count-per-level: 1
+      tnt-spawn-radius: 4.0
+      tnt-spawn-radius-per-level: 0.35
+      tnt-fuse-ticks: 32
+      explosion-power: 4.0
+      explosion-power-per-level: 0.45
+
+  raiju:
+    lightning-strike:
+      radius: 10.0
+      damage: 5.0
+      damage-per-level: 0.75
+      cooldown-seconds: 60
+      cooldown-reduction-per-level: 4
+    dash:
+      strength: 1.8
+      strength-per-level: 0.08
+      cooldown-seconds: 25
+      cooldown-reduction-per-level: 2
+    electric-shock:
+      range: 18.0
+      duration-ticks: 80
+      damage: 4.0
+      damage-per-level: 0.5
+      cooldown-seconds: 90
+      cooldown-reduction-per-level: 5
+    electric-charges:
+      radius: 10.0
+      damage: 3.0
+      cooldown-seconds: 300
+      cooldown-reduction-per-level: 0
+    electro-dash:
+      duration-seconds: 12
+      strength: 2.1
+      trail-damage: 2.0
+      cooldown-seconds: 120
+      cooldown-reduction-per-level: 0
+
+  otzi:
+    freeze:
+      range: 18.0
+      duration-seconds: 5
+      cooldown-seconds: 90
+      cooldown-reduction-per-level: 5
+    freezing-aura:
+      radius: 10.0
+      duration-seconds: 15
+      cooldown-seconds: 120
+      cooldown-reduction-per-level: 5
+    slippery-field:
+      radius: 10.0
+      duration-seconds: 10
+      cooldown-seconds: 180
+      cooldown-reduction-per-level: 8
+
+  hera:
+    double-jump:
+      max-per-minute: 3
+      window-seconds: 60
+    updraft:
+      radius: 10.0
+      power: 1.5
+      cooldown-seconds: 90
+      cooldown-reduction-per-level: 5
+    flight:
+      duration-seconds: 30
+      cooldown-seconds: 180
+      cooldown-reduction-per-level: 8
+    dash:
+      strength: 2.2
+      cooldown-seconds: 45
+      cooldown-reduction-per-level: 3
+    control:
+      range: 18.0
+      duration-seconds: 5
+      cooldown-seconds: 180
+      cooldown-reduction-per-level: 8
+    attract:
+      radius: 10.0
+      cooldown-seconds: 180
+      cooldown-reduction-per-level: 8
+
+  voider:
+    # Only enforced in scripted mode. In public mode Voider can be rolled/used by everyone.
+    owner-username: "W4Whiskers"
+    passive:
+      amplifier-at-level-5: 1
+    void-blink:
+      cooldown-seconds: 45
+      cooldown-reduction-per-level: 3
+      distance: 12.0
+      distance-per-level: 1.0
+      follow-up-window-seconds: 3
+      bonus-damage: 6.0
+      bonus-damage-per-level: 1.25
+      knockback: 1.2
+      knockback-per-level: 0.12
+      invisibility-seconds: 6
+      invisibility-seconds-per-level: 1
+    darkened:
+      radius: 50.0
+      duration-seconds: 5
+      cooldown-seconds: 240
+      cooldown-reduction-per-level: 10
+    void-control:
+      range: 30.0
+      range-per-level: 2.0
+      duration-seconds: 5
+      cooldown-seconds: 180
+      cooldown-reduction-per-level: 10
+
+  verdant:
+    # Nature: heals itself, poisons enemies, outlasts people. Poison immune; takes extra fire damage.
+    passive:
+      fire-damage-multiplier: 1.25
+    bloom:
+      heal: 8.0
+      heal-per-level: 1.0
+      regeneration-seconds: 5
+      cooldown-seconds: 45
+      cooldown-reduction-per-level: 3
+    thorn-lash:
+      range: 14.0
+      damage: 4.0
+      damage-per-level: 0.5
+      self-heal: 1.0
+      cooldown-seconds: 30
+      cooldown-reduction-per-level: 2
+    spore-cloud:
+      radius: 4.0
+      radius-per-level: 0.25
+      duration-seconds: 8
+      duration-seconds-per-level: 0
+      cooldown-seconds: 120
+      cooldown-reduction-per-level: 5
+    thornguard:
+      duration-seconds: 10
+      reflect-damage: 3.0
+      cooldown-seconds: 180
+      cooldown-reduction-per-level: 8
+    grove:
+      radius: 8.0
+      duration-seconds: 12
+      duration-seconds-per-level: 1
+      heal-per-second: 2.0
+      cooldown-seconds: 360
+      cooldown-reduction-per-level: 15
+
+  sanguine:
+    # Blood: heals from melee damage, bleeds enemies, trades health for power. Bleed damage is normal damage (armour applies).
+    passive:
+      lifesteal: 0.2
+      lifesteal-max-per-hit: 2.0
+      speed-below-health: 0.3
+    blood-lash:
+      range: 10.0
+      damage: 5.0
+      damage-per-level: 0.5
+      self-heal: 2.0
+      bleed-seconds: 5
+      bleed-damage-per-second: 1.0
+      cooldown-seconds: 35
+      cooldown-reduction-per-level: 2
+    crimson-pact:
+      health-cost: 4.0
+      duration-seconds: 10
+      cooldown-seconds: 60
+      cooldown-reduction-per-level: 3
+    hemorrhage:
+      range: 20.0
+      duration-seconds: 8
+      max-health-per-second: 0.03
+      cooldown-seconds: 120
+      cooldown-reduction-per-level: 5
+    blood-pool:
+      radius: 5.0
+      radius-per-level: 0.25
+      duration-seconds: 8
+      damage-per-second: 1.0
+      heal-per-enemy: 1.0
+      max-heal-per-second: 3.0
+      cooldown-seconds: 180
+      cooldown-reduction-per-level: 8
+    crimson-rage:
+      duration-seconds: 10
+      damage-multiplier: 1.3
+      lifesteal: 0.3
+      lifesteal-max-per-hit: 4.0
+      crash-seconds: 6
+      cooldown-seconds: 360
+      cooldown-reduction-per-level: 15
+
+  shrieker:
+    # Sculk and darkness: sound, silence and spreading sculk. Immune to the Darkness effect.
+    passive:
+      dark-light-level: 4
+      dark-damage-multiplier: 1.1
+    sonic-boom:
+      windup-ticks: 16
+      range: 15.0
+      width: 1.3
+      damage: 8.0
+      damage-per-level: 0.5
+      knockback: 1.5
+      cooldown-seconds: 45
+      cooldown-reduction-per-level: 3
+    sculk-spread:
+      radius: 5.0
+      radius-per-level: 0.25
+      duration-seconds: 10
+      max-blocks: 90
+      cooldown-seconds: 60
+      cooldown-reduction-per-level: 3
+    shriek:
+      radius: 12.0
+      silence-seconds: 4
+      cooldown-seconds: 150
+      cooldown-reduction-per-level: 8
+    wardens-gaze:
+      range: 30.0
+      duration-seconds: 8
+      damage-multiplier: 1.2
+      speed-range: 10.0
+      cooldown-seconds: 120
+      cooldown-reduction-per-level: 6
+    deep-dark:
+      radius: 10.0
+      duration-seconds: 12
+      duration-seconds-per-level: 1
+      pulse-damage: 3.0
+      cooldown-seconds: 360
+      cooldown-reduction-per-level: 15
+
+  universal:
+    rift-dash:
+      cooldown-seconds: 45
+      cooldown-reduction-per-level: 3
+    blood-fusion:
+      cooldown-seconds: 240
+      cooldown-reduction-per-level: 10
+      duration-seconds: 8
+    ascension:
+      cooldown-seconds: 360
+      cooldown-reduction-per-level: 15
+      duration-seconds: 10
+
+# Craftable potions (ported from the Craftorithm recipes bloodline_*_trait_potion / bloodline_upgrade_potion).
+# Apply with /bloodlinereload.
+#
+# Trait potion (3x3 crafting table):     Upgrade potion (3x3 crafting table):
+#   D  B  D                                X  L  X
+#   P  E  P                                L  E  L
+#   S  D  S                                X  L  X
+# D diamond, B blaze rod, E ender eye, P base ingredient, S the bloodline specific item below,
+# X experience bottle, L lapis lazuli.
+crafting:
+  enabled: true
+  # Blood Mace: redstone blocks, heavy core, blaze rod and three Blood Blocks. Limited to bloodline.blood-mace limit.
+  blood-mace:
+    enabled: true
+  # OmniBlade: anvils, a Blood Mace, netherite spear/axe/sword and a Universal Core. Off by default.
+  omni-blade:
+    enabled: false
+  trait-potion:
+    enabled: true
+    # Level stored on a crafted trait potion (1-5).
+    result-level: 1
+    # What the two 'P' slots need. 'upgrade_potion' = this plugin's Upgrade Potion,
+    # or any vanilla material name (e.g. DIAMOND, NETHER_STAR).
+    base-ingredient: upgrade_potion
+    # The two 'S' slots, per bloodline. Every bloodline needs a different item.
+    ingredients:
+      aqua: WATER_BUCKET
+      earthian: DIRT
+      hera: BREEZE_ROD
+      otzi: BLUE_ICE
+      raiju: RABBIT_FOOT
+      spartan: BLAZE_POWDER
+      voider: ENDER_PEARL
+      verdant: FLOWERING_AZALEA
+      sanguine: REDSTONE_BLOCK
+      shrieker: SCULK
+  upgrade-potion:
+    enabled: true

@@ -1,0 +1,107 @@
+// Root build: builds every Minecraft version and merges them into ONE jar.
+//
+//   gradle universalJar     everything, then build/universal/bloodline-hotkeys-<version>-universal.jar
+//   gradle buildAll         only the per-version jars (mc-*/build/libs)
+//   gradle check            all tests: shared code, version detection, Mod Menu hand-off, jar merger (no Minecraft needed)
+//   gradle build            everything above
+//
+// Run Gradle on JDK 25: the 26.2 module compiles for Java 25 and the others build fine on it.
+plugins {
+    id 'java'
+}
+
+version = providers.gradleProperty('universal_version').get()
+
+repositories {
+    mavenCentral()
+}
+
+// The jar merger (tools/) is a small plain-Java program that Gradle runs; it has no dependencies.
+sourceSets {
+    main { java.setSrcDirs(['tools/src/main/java']) }
+    test { java.setSrcDirs(['tools/src/test/java']) }
+
+    // Shared mod code (no Minecraft classes in it) and its behaviour checks. Java 8, like the 1.16.5 build.
+    shared { java.setSrcDirs(['common/src/main/java']) }
+    sharedCheck {
+        java.setSrcDirs(['common/tests'])
+        compileClasspath += shared.output
+        runtimeClasspath += shared.output
+    }
+
+    // The shared entrypoints, compiled against tiny stand-ins for Fabric, Mod Menu and Minecraft.
+    loaderCheck {
+        java.setSrcDirs(['common/src/main/java', 'loader/src/main/java', 'loader/tests', 'loader/tests/stubs'])
+        java.exclude 'stubs/**'   // loader/tests/stubs is its own source root above
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 11
+    options.encoding = 'UTF-8'
+}
+
+// The FIRST entry supplies the shared code, so it must be the build with the oldest Java target (1.16.5, Java 8 bytecode).
+def bridges = ['v1_16_5': 'mc-1.16.5', 'v1_21_11': 'mc-1.21.11', 'v26_2': 'mc-26.2']
+
+def buildAll = tasks.register('buildAll') {
+    group = 'build'
+    description = 'Builds every Minecraft version (one jar each, in mc-*/build/libs).'
+    bridges.values().each { dependsOn gradle.includedBuild(it).task(':build') }
+}
+
+def universalJar = tasks.register('universalJar', JavaExec) {
+    group = 'build'
+    description = 'Builds every Minecraft version and merges them into one jar that runs on all of them.'
+    dependsOn buildAll
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'MergeUniversal'
+
+    def meta = file('universal/fabric.mod.json')
+    def outFile = layout.buildDirectory.file("universal/bloodline-hotkeys-${project.version}-universal.jar")
+    inputs.file(meta)
+    bridges.values().each {
+        inputs.files(fileTree(dir: "${it}/build/libs", include: 'bloodline-hotkeys-*.jar', exclude: ['*-sources.jar', '*-dev.jar']))
+    }
+    outputs.file(outFile)
+    doFirst {
+        args = ['--version', project.version.toString(), '--meta', meta.path, '--out', outFile.get().asFile.path] +
+            bridges.collect { id, dir -> "${id}=${file(dir).path}/build/libs".toString() }
+    }
+}
+
+['compileSharedJava', 'compileSharedCheckJava', 'compileLoaderCheckJava'].each {
+    tasks.named(it) { options.release = 8 }
+}
+
+def checkShared = tasks.register('checkShared', JavaExec) {
+    group = 'verification'
+    description = 'Tests the shared mod code (protocol, HUD, layout, effects, version selection).'
+    classpath = sourceSets.sharedCheck.runtimeClasspath
+    mainClass = 'Check'
+}
+
+def checkLoader = tasks.register('checkLoader', JavaExec) {
+    group = 'verification'
+    description = 'Tests version detection and the Mod Menu hand-off against stand-ins for Fabric and Minecraft.'
+    classpath = sourceSets.loaderCheck.runtimeClasspath
+    mainClass = 'LoaderCheck'
+}
+
+def checkLoaderUnsupported = tasks.register('checkLoaderUnsupported', JavaExec) {
+    group = 'verification'
+    description = 'Tests that an unsupported Minecraft version leaves the mod off without crashing.'
+    classpath = sourceSets.loaderCheck.runtimeClasspath
+    mainClass = 'LoaderCheckUnsupported'
+}
+
+def checkMerge = tasks.register('checkMerge', JavaExec) {
+    group = 'verification'
+    description = 'Tests the jar merger on made-up jars.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'MergeCheck'
+    args = [file('universal/fabric.mod.json').path]
+}
+
+tasks.named('check') { dependsOn checkShared, checkLoader, checkLoaderUnsupported, checkMerge }
+tasks.named('assemble') { dependsOn universalJar }
