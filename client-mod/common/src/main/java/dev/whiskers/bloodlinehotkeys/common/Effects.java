@@ -1,16 +1,10 @@
 package dev.whiskers.bloodlinehotkeys.common;
 
-/**
- * The ability effects. Every effect is built from vanilla particle types, so it works on every Minecraft version;
- * names list fallbacks ("a|b") for particles that older versions don't have. Effect ids are
- * {@code <bloodline>_<ability>}, matching what the server sends in an FX message.
- */
 final class Effects {
    private Effects() {
    }
 
    static void registerAll(FxEngine engine) {
-      // ---- Raiju
       engine.register("raiju_lightning_strike", (fx, t) -> {
          if (t == 0) {
             fx.bolt("bloodlinesmp:raiju_arc|electric_spark|crit", fx.x, fx.y + 14.0, fx.z, fx.x, fx.y, fx.z, 9, 2.2 * fx.scale, 10);
@@ -40,7 +34,6 @@ final class Effects {
          return t < 16;
       });
 
-      // ---- Aqua
       engine.register("aqua_tidal_surge", (fx, t) -> {
          double radius = fx.scale * (1.5 + 7.0 * (double)t / 30.0);
          if (t % 2 == 0) {
@@ -61,7 +54,6 @@ final class Effects {
          return false;
       });
 
-      // ---- Spartan
       engine.register("spartan_flame_barrier", (fx, t) -> {
          double radius = 3.0 * fx.scale;
          if (t == 0) {
@@ -87,7 +79,6 @@ final class Effects {
          return t < 40;
       });
 
-      // ---- Voider
       engine.register("voider_void_blink", (fx, t) -> {
          if (t == 0) {
             fx.ring("bloodlinesmp:voider_rift|reverse_portal", fx.x, fx.y + 1.0, fx.z, 1.6 * fx.scale, 30, -0.18, 0.0);
@@ -113,7 +104,6 @@ final class Effects {
          return t < 30;
       });
 
-      // ---- Otzi
       engine.register("otzi_freezing_aura", (fx, t) -> {
          if (t <= 12 && t % 2 == 0) {
             fx.ring("bloodlinesmp:otzi_frost|snowflake|cloud", fx.x, fx.y + 0.3, fx.z, Math.max(1.0, fx.scale * 10.0 * (double)Math.min(12, t) / 12.0), 40, 0.0, 0.05);
@@ -135,7 +125,6 @@ final class Effects {
          return t < 10;
       });
 
-      // ---- Hera
       engine.register("hera_updraft", (fx, t) -> {
          double phase = (double)t * 0.6;
          fx.helix("bloodlinesmp:hera_wind_swirl|cloud", fx.x, fx.y, fx.z, fx.y + 5.0 * fx.scale, 1.4 * fx.scale, 2.5, 20, phase);
@@ -149,7 +138,6 @@ final class Effects {
          return false;
       });
 
-      // ---- Earthian
       engine.register("earthian_ground_slam", (fx, t) -> {
          fx.ring("cloud", fx.x, fx.y + 0.15, fx.z, fx.scale * Math.min(5.0, 0.8 + (double)t * 0.9), 36, 0.05, 0.1);
          if (t == 0) {
@@ -160,7 +148,6 @@ final class Effects {
          return t < 6;
       });
 
-      // ---- Universal
       engine.register("universal_ascension", (fx, t) -> {
          double phase = (double)t * 0.4;
          double height = Math.min(6.0, (double)t * 0.35) * fx.scale;
@@ -173,7 +160,6 @@ final class Effects {
          return t < 40;
       });
 
-      // ---- Earthian (more)
       engine.register("earthian_root_trap", (fx, t) -> {
          if (t == 0) {
             fx.burst("bloodlinesmp:earthian_root_rune|happy_villager|ash", fx.x, fx.y + 0.2, fx.z, 0.15, 16);
@@ -223,7 +209,6 @@ final class Effects {
          return t < 12;
       });
 
-      // ---- Raiju (more)
       engine.register("raiju_electric_charges", (fx, t) -> {
          fx.helix("bloodlinesmp:raiju_electric_charges|electric_spark|crit", fx.x, fx.y, fx.z, fx.y + 2.2, 1.1 * fx.scale, 2.0, 14, (double)t * 0.7);
          if (t == 0) {
@@ -243,7 +228,6 @@ final class Effects {
          return t < 6;
       });
 
-      // ---- Spartan (more)
       engine.register("spartan_fireball", (fx, t) -> {
          if (t == 0) {
             fx.burst("bloodlinesmp:spartan_fireball|flame|lava", fx.x, fx.y, fx.z, 0.15, 12);
@@ -275,7 +259,6 @@ final class Effects {
          return t < 40;
       });
 
-      // ---- Voider (more)
       engine.register("voider_void_control", (fx, t) -> {
          double length = 6.0 * fx.scale;
          fx.line("bloodlinesmp:voider_void_control|portal|reverse_portal", fx.x - fx.dx * length, fx.y + 1.0 - fx.dy * length, fx.z - fx.dz * length, fx.x, fx.y + 1.0, fx.z, 36, 0.3);
@@ -310,7 +293,6 @@ final class Effects {
          return t < 40;
       });
 
-      // ---- Hera (more)
       engine.register("hera_flight", (fx, t) -> {
          if (t == 0) {
             fx.burst("cloud", fx.x, fx.y + 1.0, fx.z, 0.25, 20);
@@ -337,7 +319,6 @@ final class Effects {
          return t < 5;
       });
 
-      // ---- Universal (more)
       engine.register("universal_rift_dash", (fx, t) -> {
          double length = 8.0 * fx.scale;
          fx.line("bloodlinesmp:universal_rift_dash|portal|end_rod", fx.x - fx.dx * length, fx.y + 1.0 - fx.dy * length, fx.z - fx.dz * length, fx.x, fx.y + 1.0, fx.z, 50, 0.4);
@@ -353,7 +334,6 @@ final class Effects {
          return t < 24;
       });
 
-      // ---- Aqua / Otzi (more)
       engine.register("aqua_suffocation_curse", (fx, t) -> {
          fx.ring("bloodlinesmp:aqua_suffocation_curse|bubble|splash", fx.x, fx.y + 1.0, fx.z, 1.6 * fx.scale * (1.0 - (double)t / 12.0) + 0.3, 12, -0.06, 0.05);
          if (t % 3 == 0) {
@@ -374,7 +354,6 @@ final class Effects {
          return t < 30;
       });
 
-      // ---- Verdant
       engine.register("verdant_bloom", (fx, t) -> {
          if (t == 0) {
             fx.ring("bloodlinesmp:verdant_bloom|happy_villager|crit", fx.x, fx.y + 0.2, fx.z, 1.5 * fx.scale, 24, 0.1, 0.15);
@@ -427,7 +406,6 @@ final class Effects {
          return t < 240;
       });
 
-      // ---- Sanguine
       engine.register("sanguine_blood_lash", (fx, t) -> {
          if (t == 0) {
             double length = 6.0 * fx.scale;
@@ -477,7 +455,6 @@ final class Effects {
          return t < 200;
       });
 
-      // ---- Shrieker
       engine.register("shrieker_sonic_charge", (fx, t) -> {
          fx.ring("bloodlinesmp:sculk_pulse|sculk_soul|soul", fx.x, fx.y + 1.0, fx.z, 2.0 * fx.scale * (1.0 - (double)t / 16.0) + 0.3, 14, -0.05, 0.0);
          if (t % 4 == 0) {

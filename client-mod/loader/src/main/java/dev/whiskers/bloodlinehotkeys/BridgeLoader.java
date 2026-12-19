@@ -7,12 +7,6 @@ import java.util.logging.Logger;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 
-/**
- * Works out which Minecraft version is running and loads the matching version-specific bridge class.
- *
- * <p>This class (and the two entrypoints that use it) must not mention any Minecraft class: it is shared by every
- * build and, in the single combined jar, it is compiled for Java 8 so that it loads on every Minecraft version.
- */
 final class BridgeLoader {
    static final Logger LOG = Logger.getLogger("bloodline_hotkeys");
    private static boolean resolved;
@@ -21,7 +15,6 @@ final class BridgeLoader {
    private BridgeLoader() {
    }
 
-   /** The bridge's entry class, or null (after logging why) when this Minecraft version isn't supported. */
    static synchronized Class<?> bridgeClass() {
       if (!resolved) {
          resolved = true;
@@ -31,7 +24,6 @@ final class BridgeLoader {
       return bridge;
    }
 
-   /** The running Minecraft version as Fabric reports it, e.g. "1.21.11" or "26.2". */
    static String minecraftVersion() {
       Optional<ModContainer> minecraft = FabricLoader.getInstance().getModContainer("minecraft");
       return minecraft.isPresent() ? minecraft.get().getMetadata().getVersion().getFriendlyString() : null;

@@ -5,18 +5,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Connection state and the HUD data received from the server. Contains the protocol handling. */
 public final class ClientSession {
    public static final String HANDSHAKE_COMMAND = "bloodlinehandshake";
    public final HudState hud = new HudState();
-   /** Receives effect events sent by the server ("FX" messages). */
    public FxListener fxListener;
    public boolean serverDetected;
    public boolean hotkeyHandshakeActive;
    public boolean handshakeCommandSent;
    public long lastHelloAt;
 
-   /** Called when joining a server: forget the previous connection's handshake state. */
    public void resetConnection() {
       this.serverDetected = false;
       this.hotkeyHandshakeActive = false;
@@ -24,7 +21,6 @@ public final class ClientSession {
       this.lastHelloAt = 0L;
    }
 
-   /** Called when leaving a server or world: also clears everything shown on the HUD. */
    public void resetAll() {
       this.resetConnection();
       this.hud.reset();
@@ -34,7 +30,6 @@ public final class ClientSession {
       return this.lastHelloAt == 0L || System.currentTimeMillis() - this.lastHelloAt >= 1000L;
    }
 
-   /** Tells the server whether this client draws its own ability effects (so it can skip the vanilla particles). */
    public static String fxCapsPayload(boolean enabled) {
       return "FX_CAPS\u001fenabled=" + enabled;
    }
@@ -43,7 +38,6 @@ public final class ClientSession {
       return "ABILITY\u001f" + ability;
    }
 
-   /** Handles a message received on the bloodline channel. */
    public void handlePayload(String payload) {
       if (payload != null && !Util.blank(payload)) {
          this.serverDetected = true;
@@ -143,7 +137,6 @@ public final class ClientSession {
       }
    }
 
-   /** The ability slots currently shown on the HUD (fourth and fifth only when the bloodline has them). */
    public SlotView[] visibleSlots() {
       HudState state = this.hud;
       List<SlotView> slots = new ArrayList<SlotView>();

@@ -32,10 +32,6 @@ import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Bloodline Hotkeys for Minecraft 1.21.11. This class only connects the shared code in
- * {@code ../common} to this version's keys, HUD, network and screens.
- */
 public class BloodlineHotkeysClient implements ClientModInitializer {
    private static final Logger LOGGER = LoggerFactory.getLogger(BloodlineHotkeysClient.class);
    private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("bloodline", "keybinds"));
@@ -50,7 +46,6 @@ public class BloodlineHotkeysClient implements ClientModInitializer {
    private final FxControls fxControls = new FxControls(this.settings, this.fx);
    private boolean fxCapsSent;
    private BloodlineNetworkBridge networkBridge;
-   /** primary, secondary, special, fourth, fifth */
    private final KeyMapping[] keys = new KeyMapping[5];
    private KeyMapping configureServerKey;
    private KeyMapping editHudKey;
@@ -99,7 +94,6 @@ public class BloodlineHotkeysClient implements ClientModInitializer {
       return McGfx.opaque(color);
    }
 
-   /** Config screen used by the Mod Menu integration; falls back to the parent if the mod hasn't initialised. */
    static Screen createConfigScreen(Screen parent) {
       BloodlineHotkeysClient client = instance;
       return client == null ? parent : client.new SettingsHubScreen(parent);
@@ -159,14 +153,12 @@ public class BloodlineHotkeysClient implements ClientModInitializer {
       }
    }
 
-   /** Tells the server whether this client draws its own effects (so it can skip the vanilla particles for us). */
    void sendFxCaps() {
       if (this.session.hotkeyHandshakeActive) {
          this.sendOpcode(ClientSession.fxCapsPayload(this.settings.fxEnabled));
       }
    }
 
-   /** Plays the selected effect a few blocks in front of the player (Mod Menu preview button). */
    void previewEffect() {
       Minecraft client = Minecraft.getInstance();
       if (client.player != null) {

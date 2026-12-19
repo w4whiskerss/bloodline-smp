@@ -19,10 +19,6 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 
-/**
- * Sanguine: blood. Life steal, bleeding and trading health for power. Bleed damage is normal damage (armour applies)
- * attributed to the caster, so kills still count as player kills.
- */
 public final class SanguineAbilities implements ExtraBloodlineHud {
    private static final String[] KEYS = new String[]{"sanguine.blood_lash", "sanguine.crimson_pact", "sanguine.hemorrhage", "sanguine.blood_pool", "sanguine.crimson_rage"};
    private static final String[] NAMES = new String[]{"Blood Lash", "Crimson Pact", "Hemorrhage", "Blood Pool", "Crimson Rage"};
@@ -32,15 +28,12 @@ public final class SanguineAbilities implements ExtraBloodlineHud {
    private final BloodlineManager manager;
    private final Map<UUID, Long> rageUntil = new ConcurrentHashMap<UUID, Long>();
    private final Map<UUID, Long> hemorrhageUntil = new ConcurrentHashMap<UUID, Long>();
-   /** True while an ability is dealing its own damage, so that damage doesn't trigger life steal or Rage again. */
    private boolean abilityDamage;
 
    SanguineAbilities(BloodlinePlugin plugin, BloodlineManager manager) {
       this.plugin = plugin;
       this.manager = manager;
    }
-
-   // ---------------------------------------------------------------- HUD tables
 
    public String key(int slot) {
       return slot >= 0 && slot < KEYS.length ? KEYS[slot] : null;
@@ -78,8 +71,6 @@ public final class SanguineAbilities implements ExtraBloodlineHud {
       return 0L;
    }
 
-   // ---------------------------------------------------------------- helpers
-
    private double cfg(String path, double fallback) {
       return this.plugin.getConfig().getDouble("bloodlines.sanguine." + path, fallback);
    }
@@ -103,7 +94,6 @@ public final class SanguineAbilities implements ExtraBloodlineHud {
       return until != null && until > System.currentTimeMillis();
    }
 
-   /** Deals normal damage attributed to {@code source}, without triggering life steal or Rage. */
    private void hurt(LivingEntity target, double amount, Player source) {
       this.abilityDamage = true;
 
@@ -114,9 +104,6 @@ public final class SanguineAbilities implements ExtraBloodlineHud {
       }
    }
 
-   // ---------------------------------------------------------------- passive
-
-   /** Runs once a second while Sanguine is the active bloodline. */
    public void applyPassive(Player player) {
       if (player.getHealth() / player.getMaxHealth() < this.cfg("passive.speed-below-health", 0.3)) {
          player.addPotionEffect(new PotionEffect(effect("SPEED"), 60, 0, true, false, true));
@@ -129,7 +116,6 @@ public final class SanguineAbilities implements ExtraBloodlineHud {
       PassiveEffects.remove(player, effect("SPEED"));
    }
 
-   /** Called for every melee hit by a Sanguine: Rage boosts the damage, and part of the damage heals the attacker. */
    public void onDealDamage(Player attacker, EntityDamageByEntityEvent event) {
       if (!this.abilityDamage && event.getDamager().equals(attacker) && (event.getCause() == DamageCause.ENTITY_ATTACK || event.getCause() == DamageCause.ENTITY_SWEEP_ATTACK)) {
          boolean raging = this.isRaging(attacker);
@@ -143,15 +129,11 @@ public final class SanguineAbilities implements ExtraBloodlineHud {
       }
    }
 
-   /** Hemorrhage stops all healing. */
    public boolean blocksRegeneration(Entity entity) {
       Long until = this.hemorrhageUntil.get(entity.getUniqueId());
       return until != null && until > System.currentTimeMillis();
    }
 
-   // ---------------------------------------------------------------- abilities
-
-   /** Primary: a whip on the enemy in sight. It bleeds and the caster heals. @return false if there's nobody to hit */
    public boolean bloodLash(Player player) {
       LivingEntity target = this.manager.findLivingTarget(player, this.cfg("blood-lash.range", 10.0), 1.25);
       if (target == null) {
@@ -177,7 +159,6 @@ public final class SanguineAbilities implements ExtraBloodlineHud {
       });
    }
 
-   /** Secondary: pay health for Strength and Speed. @return false if the caster is too weak to pay */
    public boolean crimsonPact(Player player) {
       double cost = this.cfg("crimson-pact.health-cost", 4.0);
       if (player.getHealth() <= cost + 1.0) {
@@ -193,7 +174,6 @@ public final class SanguineAbilities implements ExtraBloodlineHud {
       }
    }
 
-   /** Special: the target bleeds a share of its max health every second and can't heal. @return false if there's nobody to hit */
    public boolean hemorrhage(Player player) {
       LivingEntity target = this.manager.findLivingTarget(player, this.cfg("hemorrhage.range", 20.0), 1.25);
       if (target == null) {
@@ -213,7 +193,6 @@ public final class SanguineAbilities implements ExtraBloodlineHud {
       }
    }
 
-   /** Fourth: a pool on the spot that slows and hurts enemies while healing the caster. */
    public void bloodPool(Player player) {
       int level = this.level(player);
       Location center = player.getLocation().clone();
@@ -240,7 +219,6 @@ public final class SanguineAbilities implements ExtraBloodlineHud {
       });
    }
 
-   /** Fifth: more damage, more life steal and Speed II, then a crash. */
    public void crimsonRage(Player player) {
       int seconds = (int)this.cfg("crimson-rage.duration-seconds", 10.0);
       this.rageUntil.put(player.getUniqueId(), System.currentTimeMillis() + (long)seconds * 1000L);
@@ -257,14 +235,11 @@ public final class SanguineAbilities implements ExtraBloodlineHud {
       }, (long)seconds * 20L);
    }
 
-   // ---------------------------------------------------------------- housekeeping
-
    public void forget(UUID uuid) {
       this.rageUntil.remove(uuid);
       this.hemorrhageUntil.remove(uuid);
    }
 
-   /** Runs {@code action} now and then once a second, {@code seconds} times in total. */
    private void repeat(int seconds, IntConsumer action) {
       new BukkitRunnable() {
          private int tick;

@@ -8,13 +8,6 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.logging.Level;
 
-/**
- * Adds a config button for Bloodline Hotkeys in Mod Menu. Only loaded when Mod Menu is installed.
- *
- * <p>The config screen belongs to the version-specific bridge, and the Minecraft "Screen" class has a different name on
- * different versions. So this class never names it: the factory Mod Menu asks for is created at runtime and hands the
- * parent screen straight to the bridge's {@code createConfigScreen}.
- */
 public final class BloodlineModMenuEntry implements ModMenuApi {
    @Override
    public ConfigScreenFactory<?> getModConfigScreenFactory() {

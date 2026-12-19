@@ -47,7 +47,6 @@ public class Check {
       check(Util.popupColor("gold") != -1 && Util.popupColor("nope") == -1, "popup colours (gold known, unknown = white)");
       check(((Util.popupColor("gold") >>> 24) & 0xFF) == 0xFF, "popup colours are opaque");
 
-      // editor model: click the second box, drag it, release, reload from disk
       HudEditorModel m = new HudEditorModel(s, layout, geo, painter, keys);
       m.setScreenSize(854, 480);
       SlotBounds[] b = geo.resolveSlotBounds(4, 854, 480);
@@ -69,10 +68,9 @@ public class Check {
       m.resetPick();
       check(geo.resolveSlotBounds(4, 854, 480)[1].x() == b[1].x(), "reset puts the box back");
       m.mouseClicked(b[1].x() + 4, b[1].y() + 4, 0); m.mouseReleased(0);
-      texts.clear(); m.render(g, "Bloodline Ability HUD"); 
+      texts.clear(); m.render(g, "Bloodline Ability HUD");
       check(texts.contains("Bloodline Ability HUD") && texts.contains("Slot 2 (KEY1)"), "editor panel text: " + texts.size() + " items");
 
-      // settings
       ClientSettings cs = new ClientSettings(cfg);
       cs.load();
       check(cs.addServer("  My.Server:25565 ") && cs.matches("my.server:25565"), "add server normalises and matches");
@@ -82,11 +80,9 @@ public class Check {
       cs2.removeServer("MY.SERVER:25565");
       check(!cs2.matches("my.server:25565"), "remove server");
 
-      // handshake bookkeeping
       s.resetAll();
       check(!s.hotkeyHandshakeActive && s.hud.bloodlineName.equals("Bloodline") && s.shouldSendHello(), "reset clears state");
 
-      // ---------------- effects engine ----------------
       final Set<String> known = new HashSet<String>(Arrays.asList("electric_spark", "crit", "end_rod", "splash", "bubble", "flame", "soul_fire_flame", "large_smoke", "smoke", "reverse_portal", "portal", "snowflake", "cloud", "ash", "enchant", "item_snowball", "happy_villager", "lava", "composter", "spore_blossom_air", "crimson_spore", "damage_indicator", "sculk_soul", "soul", "sonic_boom"));
       final List<double[]> spawned = new ArrayList<double[]>();
       final Set<String> badNames = new HashSet<String>();
@@ -106,7 +102,6 @@ public class Check {
       ClientSettings fxs = new ClientSettings(dir.resolve("fx.properties"));
       FxEngine engine = new FxEngine(sink, fxs);
       check(engine.ids().size() >= 53, "at least 53 effects registered: " + engine.ids().size());
-      // The server sends bare ids (e.g. "earthian_consume"); every registered id must be exactly that form.
       List<String> badIds = new ArrayList<String>();
       for (String id : engine.ids()) { if (!id.matches("[a-z]+(_[a-z]+)+")) badIds.add(id); }
       check(badIds.isEmpty(), "effect ids are plain names the server can send (no namespace) " + badIds);
@@ -152,7 +147,6 @@ public class Check {
       check(engine.activeCount() <= 64, "at most 64 effects run at once (" + engine.activeCount() + ")");
       engine.clear();
 
-      // server message -> effect at the right place
       ClientSession fxSession = new ClientSession();
       fxSession.fxListener = engine;
       spawned.clear();
@@ -168,7 +162,6 @@ public class Check {
       check(spawned.isEmpty(), "FX messages without a usable id are ignored");
       check("FX_CAPS\u001fenabled=true".equals(ClientSession.fxCapsPayload(true)), "FX_CAPS payload");
 
-      // settings persistence
       fxs.fxEnabled = false; fxs.fxIntensity = 1.5F; fxs.addServer("x.y:1"); fxs.save();
       ClientSettings back = new ClientSettings(dir.resolve("fx.properties")); back.load();
       check(!back.fxEnabled && back.fxIntensity == 1.5F && back.matches("x.y:1"), "effect settings persist next to the server list");
@@ -177,8 +170,6 @@ public class Check {
       ClientSettings clamped = new ClientSettings(dir.resolve("fx2.properties")); clamped.load();
       check(clamped.fxIntensity == 2.0F && clamped.fxEnabled, "out-of-range intensity is clamped");
 
-
-      // mod menu controls
       ClientSettings cs3 = new ClientSettings(dir.resolve("fx3.properties")); cs3.load();
       FxEngine e3 = new FxEngine(sink, cs3);
       FxControls ctl = new FxControls(cs3, e3);
@@ -205,7 +196,6 @@ public class Check {
       check(!cs3.fxEnabled, "preview doesn't change the on/off setting");
       e3.clear();
 
-      // ---- which version-specific bridge gets loaded for which Minecraft version
       check(id("1.16.5").equals("v1_16_5"), "1.16.5 uses the 1.16 bridge");
       check(id("1.16").equals("v1_16_5"), "1.16 uses the 1.16 bridge");
       check(id("1.16.4+build.9").equals("v1_16_5"), "build suffix is ignored");
@@ -213,14 +203,27 @@ public class Check {
       check(id("26.2").equals("v26_2"), "26.2 uses the 26.2 bridge");
       check(id("26.2.1").equals("v26_2"), "26.2.1 uses the 26.2 bridge");
       check(id("26.2-snapshot-1").equals("v26_2"), "26.2 snapshots use the 26.2 bridge");
-      check(id("1.17.1").equals("none"), "1.17.1 has no bridge yet");
-      check(id("1.21.10").equals("none"), "1.21.10 has no bridge (only 1.21.11 was built)");
+      check(id("1.17").equals("v1_18_2"), "1.17 uses the 1.17-1.18 bridge");
+      check(id("1.17.1").equals("v1_18_2"), "1.17.1 uses the 1.17-1.18 bridge");
+      check(id("1.18").equals("v1_18_2"), "1.18 uses the 1.17-1.18 bridge");
+      check(id("1.18.2").equals("v1_18_2"), "1.18.2 uses the 1.17-1.18 bridge");
+      check(id("1.19").equals("none") && id("1.19.0").equals("none"), "1.19.0 has no bridge (1.19.1 changed chat commands again)");
+      check(id("1.19.1").equals("v1_19_2") && id("1.19.2").equals("v1_19_2"), "1.19.1 and 1.19.2 use the 1.19.2 bridge");
+      check(id("1.19.3").equals("v1_19_4") && id("1.19.4").equals("v1_19_4"), "1.19.3 and 1.19.4 use the 1.19.4 bridge");
+      check(id("1.20").equals("v1_20_1") && id("1.20.1").equals("v1_20_1") && id("1.20.4").equals("v1_20_1"), "1.20 to 1.20.4 use the 1.20 bridge");
+      check(id("1.20.5").equals("v1_20_6") && id("1.20.6").equals("v1_20_6"), "1.20.5 and 1.20.6 use the CustomPayload bridge");
+      check(id("1.21").equals("v1_21_1") && id("1.21.1").equals("v1_21_1"), "1.21 and 1.21.1 use the 1.21.1 bridge");
+      check(id("1.21.2").equals("v1_21_5") && id("1.21.4").equals("v1_21_5") && id("1.21.5").equals("v1_21_5"), "1.21.2 to 1.21.5 use the 1.21.5 bridge");
+      check(id("1.21.6").equals("v1_21_8") && id("1.21.8").equals("v1_21_8"), "1.21.6 to 1.21.8 use the 1.21.8 bridge");
+      check(id("1.21.9").equals("v1_21_10") && id("1.21.10").equals("v1_21_10"), "1.21.9 and 1.21.10 use the 1.21.10 bridge (input events were reworked)");
+      check(id("1.21.11").equals("v1_21_11"), "1.21.11 keeps its own bridge");
+      check(id("1.16.5").equals("v1_16_5") && id("1.17").equals("v1_18_2"), "1.16 and 1.17 do not overlap");
       check(id("1.21.12").equals("none"), "1.21.12 has no bridge");
       check(id("26.3").equals("none"), "26.3 has no bridge yet");
       check(id("24w14a").equals("none"), "old snapshot names are rejected, not guessed");
       check(id("").equals("none") && id(null).equals("none"), "empty and null versions are rejected");
       check(BridgeSelector.select("1.21.11").entryClass().equals("dev.whiskers.bloodlinehotkeys.v1_21_11.BloodlineHotkeysClient"), "entry class name follows the package convention");
-      check(BridgeSelector.supportedVersions().equals("1.16.x, 1.21.11, 26.2.x"), "supported list for messages: " + BridgeSelector.supportedVersions());
+      check(BridgeSelector.supportedVersions().equals("1.16.x, 1.17-1.18.x, 1.19.1-1.19.2, 1.19.3-1.19.4, 1.20-1.20.4, 1.20.5-1.20.6, 1.21-1.21.1, 1.21.2-1.21.5, 1.21.6-1.21.8, 1.21.9-1.21.10, 1.21.11, 26.2.x"), "supported list for messages: " + BridgeSelector.supportedVersions());
       System.out.println(fails == 0 ? "ALL PASSED" : fails + " FAILED");
       System.exit(fails == 0 ? 0 : 1);
    }

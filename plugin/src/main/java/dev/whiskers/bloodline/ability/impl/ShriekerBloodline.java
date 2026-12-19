@@ -9,7 +9,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
 
-/** Sculk and darkness: sound, silence and spreading sculk. */
 public final class ShriekerBloodline extends AbstractBloodline {
    public ShriekerBloodline(BloodlinePlugin plugin) {
       super(plugin, BloodlineType.SHRIEKER);

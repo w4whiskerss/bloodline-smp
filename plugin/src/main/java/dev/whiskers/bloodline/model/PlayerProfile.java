@@ -160,7 +160,6 @@ public final class PlayerProfile {
       return this.level(BloodlineType.AQUA) >= 5 && this.level(BloodlineType.SPARTAN) >= 5 && this.level(BloodlineType.EARTHIAN) >= 5 && this.level(BloodlineType.VOIDER) >= 5;
    }
 
-   /** Death penalty: lose the given number of levels, down to a minimum of level 1. */
    public void decreaseActiveBloodlineLevel(int levels) {
       int next = Math.max(1, this.activeLevel() - Math.max(0, levels));
       this.setSingleBloodline(this.activeBloodline, next);

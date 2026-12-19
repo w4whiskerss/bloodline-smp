@@ -8,7 +8,6 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.Properties;
 
-/** Small helpers shared by every version of the mod. No Minecraft classes in here. */
 public final class Util {
    private Util() {
    }
@@ -78,13 +77,11 @@ public final class Util {
       return Math.max(min, Math.min(max, value));
    }
 
-   /** Converts a stored 0..1 fraction into a pixel position for the current screen size, keeping the element fully on screen. */
    public static int absolutePos(float normalized, int screenSize, int elementSize) {
       int free = Math.max(0, screenSize - elementSize);
       return clamp(Math.round(Math.max(0.0F, Math.min(1.0F, normalized)) * (float)free), 0, free);
    }
 
-   /** Converts a pixel position into a 0..1 fraction of the free space on the current screen size. */
    public static float normalizedPos(int position, int screenSize, int elementSize) {
       int free = Math.max(0, screenSize - elementSize);
       return free <= 0 ? 0.0F : Math.max(0.0F, Math.min(1.0F, (float)position / (float)free));
@@ -115,7 +112,6 @@ public final class Util {
       }
    }
 
-   /** ARGB colour for a popup colour name sent by the server. Always fully opaque. */
    public static int popupColor(String colorName) {
       String name = colorName == null ? "" : colorName.toLowerCase();
       if (name.equals("red")) {

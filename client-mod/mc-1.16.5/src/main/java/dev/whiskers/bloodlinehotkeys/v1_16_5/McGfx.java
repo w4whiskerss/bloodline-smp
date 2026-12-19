@@ -10,7 +10,6 @@ import net.minecraft.client.gui.DrawableHelper;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 
-/** Drawing for Minecraft 1.16.5. */
 final class McGfx implements Gfx {
    private static final Map<String, Identifier> ICONS = new HashMap<String, Identifier>();
    private final MatrixStack matrices;
@@ -55,7 +54,6 @@ final class McGfx implements Gfx {
    private static Identifier findTexture(String bloodline, String iconKey) {
       MinecraftClient client = MinecraftClient.getInstance();
       if (!bloodline.trim().isEmpty()) {
-         // class-specific icon first (e.g. raiju_dash.png / hera_dash.png), since several bloodlines share ability names
          Identifier classTexture = new Identifier("bloodline_hotkeys", "textures/abilities/" + bloodline + "_" + iconKey + ".png");
          if (client.getResourceManager().containsResource(classTexture)) {
             return classTexture;

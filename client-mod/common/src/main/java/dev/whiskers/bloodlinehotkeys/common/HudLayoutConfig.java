@@ -22,7 +22,6 @@ public final class HudLayoutConfig {
          slot.size = Util.parseInt(properties.getProperty(prefix + "size"), 24);
          slot.nx = Util.parseFloat(properties.getProperty(prefix + "nx"), Float.NaN);
          slot.ny = Util.parseFloat(properties.getProperty(prefix + "ny"), Float.NaN);
-         // configs from older versions only have absolute pixel positions; convert them once the screen size is known
          slot.legacy = slot.customized && (Float.isNaN(slot.nx) || Float.isNaN(slot.ny));
          slot.legacyX = Util.parseInt(properties.getProperty(prefix + "x"), 0);
          slot.legacyY = Util.parseInt(properties.getProperty(prefix + "y"), 0);
@@ -96,7 +95,6 @@ public final class HudLayoutConfig {
          properties.setProperty(prefix + "customized", Boolean.toString(slot.customized));
          properties.setProperty(prefix + "size", Integer.toString(slot.size));
          if (slot.legacy) {
-            // not converted yet (never rendered): keep the old absolute values so nothing is lost
             properties.setProperty(prefix + "x", Integer.toString(slot.legacyX));
             properties.setProperty(prefix + "y", Integer.toString(slot.legacyY));
             properties.remove(prefix + "nx");

@@ -43,12 +43,10 @@ public final class CustomItems {
       this.bloodMaceModelKey = new NamespacedKey(plugin, "blood_mace_model");
    }
 
-   /** Trait potion without a source line (withdrawn bloodline, test items). */
    public ItemStack createTraitPotion(BloodlineType type, int level) {
       return this.createTraitPotion(type, level, (String)null);
    }
 
-   /** @param sourceLine how the potion was obtained (shown last in the lore), or null for none */
    public ItemStack createTraitPotion(BloodlineType type, int level, String sourceLine) {
       ItemStack item = new ItemStack(Material.POTION);
       PotionMeta meta = (PotionMeta)item.getItemMeta();
@@ -77,7 +75,7 @@ public final class CustomItems {
    }
 
    public ItemStack createBloodlineShard(BloodlineType type) {
-      ItemStack item = new ItemStack(ServerCompat.SHARD_ITEM);
+      ItemStack item = new ItemStack(Material.DISC_FRAGMENT_5);
       ItemMeta meta = item.getItemMeta();
       meta.displayName(Component.text(type.displayName() + " Bloodline Shard", type.color()));
       ServerCompat.lore(meta, List.of(Component.text("Forged from 5 upgrade potions", NamedTextColor.GRAY), Component.text("and 1 " + type.displayName() + " trait potion.", NamedTextColor.GRAY), Component.text("Used to craft the Omni bloodline.", NamedTextColor.DARK_GRAY)));

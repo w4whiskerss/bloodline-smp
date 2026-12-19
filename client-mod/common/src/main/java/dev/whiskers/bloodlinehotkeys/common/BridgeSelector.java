@@ -3,17 +3,9 @@ package dev.whiskers.bloodlinehotkeys.common;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Decides which version-specific "bridge" to load for a Minecraft version. Pure Java (no Fabric, no Minecraft) so it
- * can be tested and used from the one entrypoint that every build shares.
- *
- * <p>To support a new Minecraft version: add its module, put the module's classes in their own package
- * ({@code dev.whiskers.bloodlinehotkeys.<id>}) and add one line to {@link #BRIDGES}.
- */
 public final class BridgeSelector {
    public static final String BASE_PACKAGE = "dev.whiskers.bloodlinehotkeys";
 
-   /** One version-specific implementation: the package its classes live in and the versions it supports. */
    public static final class Bridge {
       public final String id;
       private final int[] from;
@@ -27,12 +19,10 @@ public final class BridgeSelector {
          this.label = label;
       }
 
-      /** Fully qualified name of the bridge's client entry class (it implements ClientModInitializer). */
       public String entryClass() {
          return BASE_PACKAGE + "." + this.id + ".BloodlineHotkeysClient";
       }
 
-      /** Human readable range, e.g. "1.16.x". */
       public String label() {
          return this.label;
       }
@@ -42,9 +32,17 @@ public final class BridgeSelector {
       }
    }
 
-   // from (inclusive), until (exclusive). Ranges are kept to what each module was actually built against.
    private static final Bridge[] BRIDGES = new Bridge[]{
       new Bridge("v1_16_5", "1.16", "1.17", "1.16.x"),
+      new Bridge("v1_18_2", "1.17", "1.19", "1.17-1.18.x"),
+      new Bridge("v1_19_2", "1.19.1", "1.19.3", "1.19.1-1.19.2"),
+      new Bridge("v1_19_4", "1.19.3", "1.20", "1.19.3-1.19.4"),
+      new Bridge("v1_20_1", "1.20", "1.20.5", "1.20-1.20.4"),
+      new Bridge("v1_20_6", "1.20.5", "1.21", "1.20.5-1.20.6"),
+      new Bridge("v1_21_1", "1.21", "1.21.2", "1.21-1.21.1"),
+      new Bridge("v1_21_5", "1.21.2", "1.21.6", "1.21.2-1.21.5"),
+      new Bridge("v1_21_8", "1.21.6", "1.21.9", "1.21.6-1.21.8"),
+      new Bridge("v1_21_10", "1.21.9", "1.21.11", "1.21.9-1.21.10"),
       new Bridge("v1_21_11", "1.21.11", "1.21.12", "1.21.11"),
       new Bridge("v26_2", "26.2", "26.3", "26.2.x")
    };
@@ -52,7 +50,6 @@ public final class BridgeSelector {
    private BridgeSelector() {
    }
 
-   /** The bridge for this Minecraft version string (e.g. "1.21.11", "26.2", "26.2-snapshot-1"), or null if none fits. */
    public static Bridge select(String minecraftVersion) {
       int[] version = parse(minecraftVersion);
       if (version.length == 0) {
@@ -68,7 +65,6 @@ public final class BridgeSelector {
       return null;
    }
 
-   /** The supported ranges, for messages: "1.16.x, 1.21.11, 26.2.x". */
    public static String supportedVersions() {
       StringBuilder out = new StringBuilder();
       for(Bridge bridge : BRIDGES) {
@@ -82,7 +78,6 @@ public final class BridgeSelector {
       return out.toString();
    }
 
-   /** Ids of every known bridge, in table order. */
    public static List<String> bridgeIds() {
       List<String> ids = new ArrayList<String>();
       for(Bridge bridge : BRIDGES) {
@@ -92,10 +87,6 @@ public final class BridgeSelector {
       return ids;
    }
 
-   /**
-    * Leading numbers of a version string: "1.21.11" gives [1,21,11]; anything after a '-' or '+' is ignored and a
-    * non-numeric piece ends the number list ("24w14a" gives []). Returns an empty array for null or nonsense.
-    */
    static int[] parse(String text) {
       if (text == null) {
          return new int[0];
@@ -140,7 +131,6 @@ public final class BridgeSelector {
       return result;
    }
 
-   /** Compares two number lists, treating missing trailing numbers as 0 ("1.21" equals "1.21.0"). */
    static int compare(int[] a, int[] b) {
       int length = Math.max(a.length, b.length);
       for(int i = 0; i < length; ++i) {

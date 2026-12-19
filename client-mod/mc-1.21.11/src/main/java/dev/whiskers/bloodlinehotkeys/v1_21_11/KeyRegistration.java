@@ -2,10 +2,6 @@ package dev.whiskers.bloodlinehotkeys.v1_21_11;
 
 import net.minecraft.client.KeyMapping;
 
-/**
- * Registers a key mapping through Fabric API. The helper class was renamed between Fabric API releases
- * (KeyBindingHelper -> KeyMappingHelper), so look up whichever one exists instead of linking to one.
- */
 final class KeyRegistration {
    private static final String[][] CANDIDATES = new String[][]{
       {"net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper", "registerKeyMapping"},

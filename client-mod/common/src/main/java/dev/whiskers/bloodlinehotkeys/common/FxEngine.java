@@ -7,9 +7,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
-/** Runs the mod's own ability effects. Call {@link #tick()} once per client tick. */
 public final class FxEngine implements FxListener {
-   /** One effect. Called every tick with the number of ticks since it started; return false when it is finished. */
    public interface Effect {
       boolean tick(Fx fx, int ticks);
    }
@@ -54,7 +52,6 @@ public final class FxEngine implements FxListener {
       this.effects.put(id, effect);
    }
 
-   /** All effect ids, in a stable order. */
    public Set<String> ids() {
       return this.effects.keySet();
    }
@@ -71,7 +68,6 @@ public final class FxEngine implements FxListener {
       this.play(id, x, y, z, dx, dy, dz, scale);
    }
 
-   /** Starts an effect. @return false if effects are switched off, the id is unknown, or too many effects are running */
    public boolean play(String id, double x, double y, double z, double dx, double dy, double dz, double scale) {
       Effect effect = this.effects.get(id);
       if (this.settings.fxEnabled && effect != null && this.running.size() < MAX_ACTIVE) {
@@ -84,7 +80,6 @@ public final class FxEngine implements FxListener {
       }
    }
 
-   /** Advances every running effect by one tick. */
    public void tick() {
       for (int i = this.running.size() - 1; i >= 0; --i) {
          Running current = this.running.get(i);

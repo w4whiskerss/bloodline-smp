@@ -16,11 +16,10 @@ dependencies {
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 }
 
-// Code shared by every Minecraft version (no Minecraft classes in it) lives in ../common
 sourceSets {
     main {
         java.srcDir '../common/src/main/java'
-        java.srcDir '../loader/src/main/java'   // the shared entrypoints that pick the right version
+        java.srcDir '../loader/src/main/java'
         resources.srcDir '../common/src/main/resources'
     }
 }
@@ -43,8 +42,6 @@ processResources {
     }
 }
 
-// Mod Menu's API is stubbed in src/main/java/com/terraformersmc so the build needs no extra dependency.
-// The stubs must not ship: at runtime the real classes come from the Mod Menu mod.
 tasks.named('jar') {
     exclude 'com/terraformersmc/**'
 }

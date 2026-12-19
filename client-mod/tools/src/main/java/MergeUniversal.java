@@ -18,23 +18,10 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
-/**
- * Merges the per-version jars into one jar that runs on every supported Minecraft version. Gradle runs this (task
- * "universalJar" in the root build.gradle).
- *
- * <p>The shared code (common + the entrypoints in loader) is taken once, from the first jar, which must be the one with
- * the OLDEST Java target (the 1.16.5 build, Java 8 bytecode, so it loads everywhere). From every other jar only that
- * version's own package (dev/whiskers/bloodlinehotkeys/&lt;id&gt;/) is copied in. At runtime the entrypoint reads the
- * Minecraft version and loads just one of those packages; the others are never touched, so they can't fail.
- *
- * <p>Usage: MergeUniversal --version 2.9.6 --meta universal/fabric.mod.json --out OUT.jar ID=JAR_OR_DIR [ID=JAR_OR_DIR ...]
- * The first ID=... is the base. A directory means "the mod jar in there" (not -sources, not -dev).
- */
 public final class MergeUniversal {
    static final String PKG = "dev/whiskers/bloodlinehotkeys/";
-   static final int SHARED_MAX_MAJOR = 52; // Java 8
+   static final int SHARED_MAX_MAJOR = 52;
 
-   /** Outcome of a merge: problems is empty when the jar was written. */
    public static final class Result {
       public final List<String> problems = new ArrayList<String>();
       public final Map<String, Integer> bridgeMajors = new LinkedHashMap<String, Integer>();
@@ -92,7 +79,6 @@ public final class MergeUniversal {
       System.out.println("Shared code is Java class version " + result.sharedMajor + "; bridge class versions: " + result.bridgeMajors);
    }
 
-   /** A directory means the mod jar inside it; a file is used as is. */
    static Path resolve(Path path) throws IOException {
       if (!Files.isDirectory(path)) {
          return path;
@@ -200,7 +186,6 @@ public final class MergeUniversal {
                      result.bridgeMajors.merge(jar.id, major(data), Math::max);
                   }
                } else if (!name.endsWith(".class")) {
-                  // resources must be identical in every jar, otherwise the versions have drifted apart
                   byte[] existing = out.get(name);
                   if (existing != null && !Arrays.equals(digest(existing), digest(data))) {
                      result.problems.add(name + " differs between " + jar.path + " and the base jar");
@@ -258,7 +243,7 @@ public final class MergeUniversal {
 
    private static void put(ZipOutputStream zip, String name, byte[] data) throws IOException {
       ZipEntry entry = new ZipEntry(name);
-      entry.setTime(0L); // same input gives the same jar
+      entry.setTime(0L);
       zip.putNextEntry(entry);
       zip.write(data);
       zip.closeEntry();

@@ -34,7 +34,9 @@ public final class RaijuBloodline extends AbstractBloodline {
    }
 
    public void handlePrimaryAbility(Player player) {
-      if (!this.startCooldown(player, "raiju.lightning_strike", this.configSeconds("lightning-strike.cooldown-seconds"), this.configSeconds("lightning-strike.cooldown-reduction-per-level"), 20L)) {
+      if (!this.manager().hasRaijuLightningTarget(player)) {
+         this.manager().showPopup(player, "No target in range.", NamedTextColor.RED);
+      } else if (!this.startCooldown(player, "raiju.lightning_strike", this.configSeconds("lightning-strike.cooldown-seconds"), this.configSeconds("lightning-strike.cooldown-reduction-per-level"), 20L)) {
          this.cooldown(player, "raiju.lightning_strike");
       } else {
          this.manager().raijuLightningStrike(player);
@@ -50,6 +52,7 @@ public final class RaijuBloodline extends AbstractBloodline {
          Vector velocity = player.getEyeLocation().getDirection().normalize().multiply(strength);
          velocity.setY(Math.max(0.12, velocity.getY() * 0.18));
          player.setVelocity(velocity);
+         this.manager().startDashSweep(player, "raiju.dash", 14, "ELECTRIC_SPARK");
          this.manager().fx().play("raiju_dash", player.getLocation(), player.getEyeLocation().getDirection(), 1.0, () -> ServerCompat.spawnParticle(player.getWorld(), "ELECTRIC_SPARK", player.getLocation().add((double)0.0F, (double)1.0F, (double)0.0F), 45, 0.45, 0.45, 0.45, 0.08));
          player.getWorld().playSound(player.getLocation(), Sound.ENTITY_LIGHTNING_BOLT_THUNDER, SoundCategory.PLAYERS, 0.45F, 1.7F);
          this.activated(player, "Dash");
@@ -97,6 +100,6 @@ public final class RaijuBloodline extends AbstractBloodline {
    }
 
    public List<Component> describePassives(Player player) {
-      return List.of(Component.text("Passive: Speed I always active", NamedTextColor.GRAY), Component.text("Primary: Lightning Strike", NamedTextColor.GRAY), Component.text("Secondary: Dash", NamedTextColor.GRAY), Component.text("Special: Electric Shock", NamedTextColor.GRAY), Component.text("Level 4: Electric Charges", NamedTextColor.GRAY), Component.text("Level 5: Electro Dash", NamedTextColor.GRAY));
+      return List.of(Component.text("Passive: Speed I always active", NamedTextColor.GRAY), Component.text("Primary: Lightning Strike", NamedTextColor.GRAY), Component.text("Secondary: Dash - damages whoever you dash through", NamedTextColor.GRAY), Component.text("Special: Electric Shock", NamedTextColor.GRAY), Component.text("Level 4: Electric Charges", NamedTextColor.GRAY), Component.text("Level 5: Electro Dash - a long speed boost that damages whoever you run through", NamedTextColor.GRAY));
    }
 }

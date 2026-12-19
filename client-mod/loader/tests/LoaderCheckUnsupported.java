@@ -7,20 +7,16 @@ import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/**
- * A Minecraft version with no bridge: nothing may crash, the mod just stays off. Each version is tested in a fresh
- * class loader, because the entrypoints remember which bridge they picked.
- */
 public class LoaderCheckUnsupported {
    static int fails = 0;
    static void check(boolean ok, String what) { System.out.println((ok ? "PASS " : "FAIL ") + what); if (!ok) fails++; }
 
    public static void main(String[] args) throws Exception {
-      Logger.getLogger("bloodline_hotkeys").setLevel(Level.OFF); // the entrypoints log an error on purpose
+      Logger.getLogger("bloodline_hotkeys").setLevel(Level.OFF);
       List<URL> urls = new ArrayList<URL>();
       for (String path : System.getProperty("java.class.path").split(File.pathSeparator)) urls.add(new File(path).toURI().toURL());
-      for (String version : new String[]{"1.17.1", "1.21.10", "26.3", "24w14a", "null"}) {
-         URLClassLoader isolated = new URLClassLoader(urls.toArray(new URL[0]), null); // null parent: only the JDK itself is shared
+      for (String version : new String[]{"1.12.2", "1.21.12", "26.3", "24w14a", "null"}) {
+         URLClassLoader isolated = new URLClassLoader(urls.toArray(new URL[0]), null);
          Class<?> runner = Class.forName("LoaderCheckUnsupported$Run", true, isolated);
          Method run = runner.getMethod("run", String.class);
          String problem = (String)run.invoke(null, version);
@@ -30,7 +26,6 @@ public class LoaderCheckUnsupported {
       if (fails > 0) System.exit(1);
    }
 
-   /** Runs inside the isolated class loader. Returns null when everything behaved, else what went wrong. */
    public static class Run {
       public static String run(String version) throws Exception {
          net.fabricmc.loader.api.FabricLoader.testVersion = "null".equals(version) ? null : version;

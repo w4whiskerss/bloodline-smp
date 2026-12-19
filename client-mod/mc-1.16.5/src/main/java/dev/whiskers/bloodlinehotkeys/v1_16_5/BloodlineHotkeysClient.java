@@ -28,10 +28,6 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.text.LiteralText;
 
-/**
- * Bloodline Hotkeys for Minecraft 1.16.5 (Fabric, Yarn mappings, Java 8). This class only connects the shared
- * code in {@code ../common} to this version's keys, HUD, network and screens.
- */
 public class BloodlineHotkeysClient implements ClientModInitializer {
    private static final String CATEGORY = "key.categories.bloodlinesmp";
    private static BloodlineHotkeysClient instance;
@@ -49,7 +45,6 @@ public class BloodlineHotkeysClient implements ClientModInitializer {
    private final FxControls fxControls = new FxControls(this.settings, this.fx);
    private boolean fxCapsSent;
    private BloodlineNetworkBridge networkBridge;
-   /** primary, secondary, special, fourth, fifth */
    private final KeyBinding[] keys = new KeyBinding[5];
    private KeyBinding configureServerKey;
    private KeyBinding editHudKey;
@@ -90,7 +85,6 @@ public class BloodlineHotkeysClient implements ClientModInitializer {
       return KeyBindingHelper.registerKeyBinding(new KeyBinding(translationKey, InputUtil.Type.KEYSYM, defaultKey, CATEGORY));
    }
 
-   /** Config screen used by the Mod Menu integration; falls back to the parent if the mod hasn't initialised. */
    static Screen createConfigScreen(Screen parent) {
       BloodlineHotkeysClient client = instance;
       return client == null ? parent : client.new SettingsHubScreen(parent);
@@ -150,14 +144,12 @@ public class BloodlineHotkeysClient implements ClientModInitializer {
       }
    }
 
-   /** Tells the server whether this client draws its own effects (so it can skip the vanilla particles for us). */
    void sendFxCaps() {
       if (this.session.hotkeyHandshakeActive) {
          this.sendOpcode(ClientSession.fxCapsPayload(this.settings.fxEnabled));
       }
    }
 
-   /** Plays the selected effect a few blocks in front of the player (Mod Menu preview button). */
    void previewEffect() {
       MinecraftClient client = MinecraftClient.getInstance();
       if (client.player != null) {

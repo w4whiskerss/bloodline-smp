@@ -1,7 +1,7 @@
 package net.fabricmc.loader.api;
 import java.util.Optional;
 public class FabricLoader {
-   public static String testVersion; // null = minecraft not present
+   public static String testVersion;
    private static final FabricLoader INSTANCE = new FabricLoader();
    public static FabricLoader getInstance() { return INSTANCE; }
    public Optional<ModContainer> getModContainer(String id) {

@@ -10,14 +10,13 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
 
-/** Checks MergeUniversal on made-up jars (no Minecraft needed). Run with: gradle checkMerge */
 public class MergeCheck {
    static int fails = 0;
    static final String P = "dev/whiskers/bloodlinehotkeys/";
 
    static void check(boolean ok, String what) { System.out.println((ok ? "PASS " : "FAIL ") + what); if (!ok) fails++; }
 
-   static byte[] cls(int major) { // a class file header is all the merger looks at
+   static byte[] cls(int major) {
       return new byte[]{(byte)0xCA, (byte)0xFE, (byte)0xBA, (byte)0xBE, 0, 0, (byte)(major >> 8), (byte)major, 0, 0, 0, 0};
    }
 
@@ -61,18 +60,16 @@ public class MergeCheck {
             check(r.bridgeMajors.toString().equals("{v1_16_5=52, v1_21_11=65, v26_2=69}"), "bridges keep their own Java versions: " + r.bridgeMajors);
             String m = new String(z.getInputStream(z.getEntry("fabric.mod.json")).readAllBytes(), StandardCharsets.UTF_8);
             check(m.contains("\"version\": \"9.9.9\"") && m.contains("dev.whiskers.bloodlinehotkeys.BloodlineHotkeysEntry"), "fabric.mod.json: version filled in, shared entrypoints");
-            check(m.contains("\"1.16.x\", \"1.21.11\", \"~26.2\""), "fabric.mod.json lists every supported Minecraft version");
+            check(m.contains("\"1.16.x\", \">=1.17 <1.19\", \">=1.19.1 <1.21.11\", \"1.21.11\", \"~26.2\""), "fabric.mod.json lists every supported Minecraft version");
             int assets = 0;
             for (java.util.Enumeration<? extends ZipEntry> e = z.entries(); e.hasMoreElements();) if (e.nextElement().getName().endsWith("a.json")) assets++;
             check(assets == 1, "assets are included once");
          }
       }
-      // same input gives the same jar
       Path out2 = d.resolve("out2.jar");
       MergeUniversal.merge(Arrays.asList(in("v1_16_5", a), in("v1_21_11", b), in("v26_2", c)), "9.9.9", meta, out2);
       check(Arrays.equals(Files.readAllBytes(out), Files.readAllBytes(out2)), "merging twice gives byte-identical jars");
 
-      // a directory input finds the mod jar and ignores -sources / -dev
       Path dir = Files.createDirectory(d.resolve("libs"));
       jar(dir.resolve("bloodline-hotkeys-1.0.jar"), "v1_16_5", 52, 52, "png", true, null);
       Files.write(dir.resolve("bloodline-hotkeys-1.0-sources.jar"), new byte[0]);
@@ -95,7 +92,7 @@ public class MergeCheck {
       r = MergeUniversal.merge(Arrays.asList(in("v1_16_5", stub), in("v1_21_11", b)), "1", meta, d.resolve("o6.jar"));
       check(anyProblem(r, "stub"), "leaked Mod Menu stubs are caught");
 
-      Path wrong = d.resolve("wrong.jar"); jar(wrong, "v1_16_5", 52, 52, "png", true, null); // claims v1_21_11 but has the v1_16_5 package
+      Path wrong = d.resolve("wrong.jar"); jar(wrong, "v1_16_5", 52, 52, "png", true, null);
       r = MergeUniversal.merge(Arrays.asList(in("v1_16_5", a), in("v1_21_11", wrong)), "1", meta, d.resolve("o7.jar"));
       check(anyProblem(r, "no classes in"), "a jar without its own bridge package is caught");
 

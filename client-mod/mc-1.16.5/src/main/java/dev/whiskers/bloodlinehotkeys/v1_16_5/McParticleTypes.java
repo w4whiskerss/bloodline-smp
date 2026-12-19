@@ -8,10 +8,6 @@ import net.minecraft.particle.DefaultParticleType;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.registry.Registry;
 
-/**
- * Registers the mod's own particle sprites ("bloodlinesmp:*") so effects can use them. Each one behaves like an end rod
- * (drifts, animates through its frames over its lifetime) but is drawn with our texture.
- */
 final class McParticleTypes {
    private McParticleTypes() {
    }

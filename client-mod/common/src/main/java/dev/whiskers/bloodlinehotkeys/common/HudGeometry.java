@@ -1,6 +1,5 @@
 package dev.whiskers.bloodlinehotkeys.common;
 
-/** Works out where the ability boxes and the status bar are drawn for a given screen size. */
 public final class HudGeometry {
    private final HudLayoutConfig layout;
 
@@ -16,7 +15,6 @@ public final class HudGeometry {
       StatusBarLayout layout = this.layout.statusBar();
       if (layout.customized) {
          int barWidth = Util.clamp(Math.max(layout.width, minTextWidth), 80, width);
-         // positions are stored as a 0..1 fraction of the free space so they follow the window when it is resized
          return new BarBounds(Util.absolutePos(layout.nx, width, barWidth), Util.absolutePos(layout.ny, height, 14), barWidth);
       } else {
          return this.defaultStatusBarBounds(hudBounds, width, height, minTextWidth);

@@ -29,10 +29,6 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
-/**
- * Shrieker: sculk and darkness. Sound, silence and spreading sculk. It is immune to the Darkness effect (so it
- * counters Voider's Darkened) and is strongest in the dark.
- */
 public final class ShriekerAbilities implements ExtraBloodlineHud {
    private static final String[] KEYS = new String[]{"shrieker.sonic_boom", "shrieker.sculk_spread", "shrieker.shriek", "shrieker.wardens_gaze", "shrieker.deep_dark"};
    private static final String[] NAMES = new String[]{"Sonic Boom", "Sculk Spread", "Shriek", "Warden's Gaze", "Deep Dark"};
@@ -43,7 +39,6 @@ public final class ShriekerAbilities implements ExtraBloodlineHud {
    private final Map<UUID, Long> silencedUntil = new ConcurrentHashMap<UUID, Long>();
    private final Map<UUID, Mark> marks = new ConcurrentHashMap<UUID, Mark>();
    private final Map<UUID, Long> deepDarkUntil = new ConcurrentHashMap<UUID, Long>();
-   /** Temporary sculk placed by Sculk Spread, with what was there before. */
    private final Map<SculkBlock, BlockData> sculk = new ConcurrentHashMap<SculkBlock, BlockData>();
    private boolean abilityDamage;
 
@@ -60,8 +55,6 @@ public final class ShriekerAbilities implements ExtraBloodlineHud {
       this.plugin = plugin;
       this.manager = manager;
    }
-
-   // ---------------------------------------------------------------- HUD tables
 
    public String key(int slot) {
       return slot >= 0 && slot < KEYS.length ? KEYS[slot] : null;
@@ -99,8 +92,6 @@ public final class ShriekerAbilities implements ExtraBloodlineHud {
       return 0L;
    }
 
-   // ---------------------------------------------------------------- helpers
-
    private double cfg(String path, double fallback) {
       return this.plugin.getConfig().getDouble("bloodlines.shrieker." + path, fallback);
    }
@@ -121,10 +112,6 @@ public final class ShriekerAbilities implements ExtraBloodlineHud {
       return player.getLocation().getBlock().getLightLevel() <= (int)this.cfg("passive.dark-light-level", 4.0);
    }
 
-   /**
-    * Damage that ignores armour but still counts as the caster's kill. If it would kill, it is dealt as normal
-    * damage instead so totems, death messages and drops all behave normally.
-    */
    private void trueDamage(LivingEntity target, double amount, Player source) {
       double scaled = amount * this.markMultiplier(target, source);
       this.abilityDamage = true;
@@ -148,8 +135,6 @@ public final class ShriekerAbilities implements ExtraBloodlineHud {
       return mark != null && mark.until() > System.currentTimeMillis() && mark.caster().equals(source.getUniqueId()) ? this.cfg("wardens-gaze.damage-multiplier", 1.2) : 1.0;
    }
 
-   // ---------------------------------------------------------------- passive
-
    public void applyPassive(Player player) {
       if (this.isDark(player)) {
          player.addPotionEffect(new PotionEffect(effect("SPEED"), 60, 0, true, false, true));
@@ -162,12 +147,10 @@ public final class ShriekerAbilities implements ExtraBloodlineHud {
       PassiveEffects.remove(player, effect("SPEED"));
    }
 
-   /** Immune to the Darkness effect. */
    public boolean blocksEffect(Player player, PotionEffectType type) {
       return type != null && type.equals(effect("DARKNESS"));
    }
 
-   /** Melee hits: stronger in the dark, and stronger against a target marked by Warden's Gaze. */
    public void onDealDamage(Player attacker, EntityDamageByEntityEvent event) {
       if (!this.abilityDamage && event.getDamager().equals(attacker) && (event.getCause() == DamageCause.ENTITY_ATTACK || event.getCause() == DamageCause.ENTITY_SWEEP_ATTACK)) {
          double multiplier = 1.0;
@@ -185,13 +168,10 @@ public final class ShriekerAbilities implements ExtraBloodlineHud {
       }
    }
 
-   // ---------------------------------------------------------------- abilities
-
-   /** Primary: the Warden's sonic boom. A short charge-up, then a line that ignores armour. */
    public void sonicBoom(Player player) {
       int windup = (int)this.cfg("sonic-boom.windup-ticks", 16.0);
       this.manager.fx().play("shrieker_sonic_charge", player.getLocation(), null, 1.0, () -> ServerCompat.spawnParticle(player.getWorld(), "SCULK_SOUL|SOUL", player.getLocation().add((double)0.0F, (double)1.0F, (double)0.0F), 20, 0.4, 0.6, 0.4, 0.02));
-      player.getWorld().playSound(player.getLocation(), ServerCompat.sound("ENTITY_WARDEN_SONIC_CHARGE", "ENTITY_GUARDIAN_ATTACK"), SoundCategory.PLAYERS, 1.0F, 1.0F);
+      player.getWorld().playSound(player.getLocation(), Sound.ENTITY_WARDEN_SONIC_CHARGE, SoundCategory.PLAYERS, 1.0F, 1.0F);
       this.plugin.getServer().getScheduler().runTaskLater(this.plugin, () -> {
          if (player.isOnline() && !player.isDead()) {
             this.fireSonicBoom(player);
@@ -226,10 +206,9 @@ public final class ShriekerAbilities implements ExtraBloodlineHud {
          }
 
       });
-      player.getWorld().playSound(player.getLocation(), ServerCompat.sound("ENTITY_WARDEN_SONIC_BOOM", "ENTITY_GENERIC_EXPLODE"), SoundCategory.PLAYERS, 1.5F, 1.0F);
+      player.getWorld().playSound(player.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 1.5F, 1.0F);
    }
 
-   /** Secondary: sculk spreads over the ground. Enemies on it are slowed and the caster is fast. */
    public void sculkSpread(Player player) {
       int level = this.level(player);
       Location center = player.getLocation().clone();
@@ -253,7 +232,6 @@ public final class ShriekerAbilities implements ExtraBloodlineHud {
       this.plugin.getServer().getScheduler().runTaskLater(this.plugin, () -> this.restoreSculk(placed), (long)seconds * 20L + 5L);
    }
 
-   /** Turns the top of the ground around {@code center} into sculk, remembering the original blocks. */
    private List<SculkBlock> placeSculk(Location center, double radius) {
       List<SculkBlock> placed = new ArrayList<SculkBlock>();
       World world = center.getWorld();
@@ -267,7 +245,7 @@ public final class ShriekerAbilities implements ExtraBloodlineHud {
                if (ground != null && !this.sculk.containsKey(SculkBlock.of(ground))) {
                   SculkBlock key = SculkBlock.of(ground);
                   this.sculk.put(key, ground.getBlockData().clone());
-                  ground.setType(ServerCompat.SCULK_BLOCK, false);
+                  ground.setType(Material.SCULK, false);
                   placed.add(key);
                }
             }
@@ -277,12 +255,11 @@ public final class ShriekerAbilities implements ExtraBloodlineHud {
       return placed;
    }
 
-   /** A plain solid block with open air above it, at y or one block below (for slight slopes). */
    private Block groundBlock(World world, int x, int y, int z) {
       for (int dy = 0; dy >= -1; --dy) {
          Block block = world.getBlockAt(x, y + dy, z);
          BlockState state = block.getState();
-         if (block.getType().isSolid() && block.getType().isBlock() && !(state instanceof TileState) && block.getType() != Material.BEDROCK && block.getType() != ServerCompat.SCULK_BLOCK && block.getRelative(0, 1, 0).isPassable()) {
+         if (block.getType().isSolid() && block.getType().isBlock() && !(state instanceof TileState) && block.getType() != Material.BEDROCK && block.getType() != Material.SCULK && block.getRelative(0, 1, 0).isPassable()) {
             return block;
          }
       }
@@ -296,14 +273,13 @@ public final class ShriekerAbilities implements ExtraBloodlineHud {
          World world = this.plugin.getServer().getWorld(key.world());
          if (original != null && world != null) {
             Block block = world.getBlockAt(key.x(), key.y(), key.z());
-            if (block.getType() == ServerCompat.SCULK_BLOCK) {
+            if (block.getType() == Material.SCULK) {
                block.setBlockData(original, false);
             }
          }
       }
    }
 
-   /** Called when the plugin stops so no temporary sculk is left behind. */
    public void restoreAll() {
       this.restoreSculk(new ArrayList<SculkBlock>(this.sculk.keySet()));
    }
@@ -312,12 +288,11 @@ public final class ShriekerAbilities implements ExtraBloodlineHud {
       return block != null && !this.sculk.isEmpty() && this.sculk.containsKey(SculkBlock.of(block));
    }
 
-   /** Special: nearby players can't use abilities for a few seconds. */
    public void shriek(Player player) {
       double radius = this.cfg("shriek.radius", 12.0);
       long until = System.currentTimeMillis() + (long)(this.cfg("shriek.silence-seconds", 4.0) * 1000.0);
       this.manager.fx().play("shrieker_shriek", player.getLocation(), null, Math.max(0.5, radius / 12.0), () -> ServerCompat.spawnParticle(player.getWorld(), "SCULK_SOUL|SOUL", player.getLocation().add((double)0.0F, (double)1.0F, (double)0.0F), 40, 1.0, 0.8, 1.0, 0.05));
-      player.getWorld().playSound(player.getLocation(), ServerCompat.sound("ENTITY_WARDEN_AGITATED", "ENTITY_RAVAGER_ROAR"), SoundCategory.PLAYERS, 1.5F, 0.8F);
+      player.getWorld().playSound(player.getLocation(), Sound.ENTITY_WARDEN_AGITATED, SoundCategory.PLAYERS, 1.5F, 0.8F);
 
       for (Player other : player.getWorld().getPlayers()) {
          if (!other.equals(player) && other.getLocation().distanceSquared(player.getLocation()) <= radius * radius && this.manager.isEnemyTarget(player, other)) {
@@ -327,13 +302,11 @@ public final class ShriekerAbilities implements ExtraBloodlineHud {
       }
    }
 
-   /** True while a Shriek stops this player using abilities. */
    public boolean isSilenced(Player player) {
       Long until = this.silencedUntil.get(player.getUniqueId());
       return until != null && until > System.currentTimeMillis();
    }
 
-   /** Fourth: marks the nearest player. They glow and take extra damage from the caster. @return false if nobody is in range */
    public boolean wardensGaze(Player player) {
       double range = this.cfg("wardens-gaze.range", 30.0);
       Player nearest = null;
@@ -355,7 +328,7 @@ public final class ShriekerAbilities implements ExtraBloodlineHud {
          this.marks.put(target.getUniqueId(), new Mark(player.getUniqueId(), System.currentTimeMillis() + (long)seconds * 1000L));
          target.addPotionEffect(new PotionEffect(effect("GLOWING"), seconds * 20, 0, true, false, false));
          this.manager.fx().play("shrieker_wardens_gaze", target.getLocation(), null, 1.0, () -> ServerCompat.spawnParticle(target.getWorld(), "SCULK_SOUL|SOUL", target.getLocation().add((double)0.0F, (double)1.0F, (double)0.0F), 30, 0.4, 0.8, 0.4, 0.03));
-         player.getWorld().playSound(player.getLocation(), ServerCompat.sound("ENTITY_WARDEN_LISTENING", "ENTITY_ENDERMAN_STARE"), SoundCategory.PLAYERS, 1.0F, 1.0F);
+         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_WARDEN_LISTENING, SoundCategory.PLAYERS, 1.0F, 1.0F);
          double speedRange = this.cfg("wardens-gaze.speed-range", 10.0);
          this.repeat(seconds, (tick) -> {
             if (player.isOnline() && target.isOnline() && target.getWorld().equals(player.getWorld()) && target.getLocation().distanceSquared(player.getLocation()) <= speedRange * speedRange) {
@@ -367,7 +340,6 @@ public final class ShriekerAbilities implements ExtraBloodlineHud {
       }
    }
 
-   /** Fifth: a zone of deep dark. Enemies are blinded, slowed, weakened and hurt; the caster is fast and tough. */
    public void deepDark(Player player) {
       int level = this.level(player);
       Location center = player.getLocation().clone();
@@ -375,7 +347,7 @@ public final class ShriekerAbilities implements ExtraBloodlineHud {
       int seconds = (int)this.deepDarkSeconds(level);
       this.deepDarkUntil.put(player.getUniqueId(), System.currentTimeMillis() + (long)seconds * 1000L);
       this.manager.fx().play("shrieker_deep_dark", center, null, Math.max(0.5, radius / 10.0), null);
-      player.getWorld().playSound(center, ServerCompat.sound("ENTITY_WARDEN_EMERGE", "ENTITY_WITHER_AMBIENT"), SoundCategory.PLAYERS, 1.5F, 0.8F);
+      player.getWorld().playSound(center, Sound.ENTITY_WARDEN_EMERGE, SoundCategory.PLAYERS, 1.5F, 0.8F);
       double pulse = this.cfg("deep-dark.pulse-damage", 3.0);
       this.repeat(seconds, (tick) -> {
          for (LivingEntity entity : center.getNearbyLivingEntities(radius)) {
@@ -395,8 +367,6 @@ public final class ShriekerAbilities implements ExtraBloodlineHud {
          this.manager.fx().playVanillaOnly(center, () -> ServerCompat.spawnParticle(center.getWorld(), "SCULK_SOUL|SOUL", center.clone().add((double)0.0F, 0.5, (double)0.0F), 40, radius / 2.0, 0.8, radius / 2.0, 0.02));
       });
    }
-
-   // ---------------------------------------------------------------- housekeeping
 
    public void forget(UUID uuid) {
       this.silencedUntil.remove(uuid);

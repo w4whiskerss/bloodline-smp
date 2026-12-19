@@ -1,7 +1,7 @@
 name: BloodlineSMP
 version: '2.9.9'
 main: dev.whiskers.bloodline.BloodlinePlugin
-api-version: '1.17'
+api-version: '1.19'
 author: w4whiskers
 softdepend: [PlaceholderAPI]
 commands:

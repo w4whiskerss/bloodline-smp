@@ -9,7 +9,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
 
-/** Blood: life steal, bleeding and trading health for power. */
 public final class SanguineBloodline extends AbstractBloodline {
    public SanguineBloodline(BloodlinePlugin plugin) {
       super(plugin, BloodlineType.SANGUINE);

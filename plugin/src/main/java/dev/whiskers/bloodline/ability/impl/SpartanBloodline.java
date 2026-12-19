@@ -61,7 +61,7 @@ public final class SpartanBloodline extends AbstractBloodline {
          this.manager().markDirty(player);
          this.manager().fx().play("spartan_flaming_hands", player.getLocation(), null, 1.0, () -> ServerCompat.spawnParticle(player.getWorld(), "FLAME", player.getLocation().add((double)0.0F, (double)1.0F, (double)0.0F), 45, (double)0.5F, 0.8, (double)0.5F, 0.04));
          player.getWorld().playSound(player.getLocation(), Sound.ENTITY_BLAZE_AMBIENT, SoundCategory.PLAYERS, 1.0F, 0.85F);
-         this.activated(player, "Ability Activated");
+         this.activated(player, "Flaming Hands: your hits set targets on fire for " + durationSeconds + "s");
       }
    }
 
@@ -113,6 +113,6 @@ public final class SpartanBloodline extends AbstractBloodline {
    }
 
    public List<Component> describePassives(Player player) {
-      return List.of(Component.text("Permanent Fire Resistance", NamedTextColor.GRAY), Component.text("Late-level passive Strength", NamedTextColor.GRAY), Component.text("Primary: Fireball", NamedTextColor.GRAY), Component.text("Secondary: Flaming Hands", NamedTextColor.GRAY), Component.text("Special: Hell Domain", NamedTextColor.GRAY), Component.text("Level 4: Flame Barrier", NamedTextColor.GRAY), Component.text("Level 5: Inferno Rush / Crimson Domain", NamedTextColor.GRAY));
+      return List.of(Component.text("Permanent Fire Resistance", NamedTextColor.GRAY), Component.text("Late-level passive Strength", NamedTextColor.GRAY), Component.text("Primary: Fireball", NamedTextColor.GRAY), Component.text("Secondary: Flaming Hands - your melee hits set targets on fire", NamedTextColor.GRAY), Component.text("Special: Hell Domain", NamedTextColor.GRAY), Component.text("Level 4: Flame Barrier", NamedTextColor.GRAY), Component.text("Level 5: Inferno Rush / Crimson Domain", NamedTextColor.GRAY));
    }
 }

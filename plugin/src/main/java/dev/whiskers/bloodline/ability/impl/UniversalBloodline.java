@@ -63,8 +63,6 @@ public final class UniversalBloodline extends VoiderBloodline {
       return true;
    }
 
-   // Omni only has three abilities. It extends VoiderBloodline, which would otherwise make it inherit
-   // Voider's 4th/5th ability support (and the "Fourth/Fifth ability locked" popups that come with it).
    @Override
    public boolean supportsFourthAbility() {
       return false;

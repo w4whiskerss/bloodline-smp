@@ -26,7 +26,6 @@ public enum GameplayMode {
       }
    }
 
-   // $FF: synthetic method
    private static GameplayMode[] $values() {
       return new GameplayMode[]{SCRIPTED, PUBLIC};
    }

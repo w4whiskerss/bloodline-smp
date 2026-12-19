@@ -2,10 +2,6 @@ package dev.whiskers.bloodline.placeholder;
 
 import dev.whiskers.bloodline.BloodlinePlugin;
 
-/**
- * Optional PlaceholderAPI integration. This class has no direct PlaceholderAPI
- * references, so the plugin loads fine when PlaceholderAPI is not installed.
- */
 public final class PlaceholderHook {
    private final BloodlinePlugin plugin;
    private Object expansion;

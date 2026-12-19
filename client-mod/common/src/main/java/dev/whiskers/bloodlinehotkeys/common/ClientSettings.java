@@ -12,9 +12,7 @@ public final class ClientSettings {
    public static final List<String> BUILTIN_AUTO_HANDSHAKE_SERVERS = Arrays.asList("195.1.18.60:15517", "voldsrud.chickenkiller.com:15517", "10.20.0.138:15517");
    public final Path path;
    public final List<String> handshakeServerAddresses = new ArrayList<String>();
-   /** Draw the mod's own ability effects. Off = the server's vanilla particles are used instead. */
    public boolean fxEnabled = true;
-   /** Multiplier for how many particles the mod's effects use (0.25 to 2.0). */
    public float fxIntensity = 1.0F;
 
    public ClientSettings(Path path) {

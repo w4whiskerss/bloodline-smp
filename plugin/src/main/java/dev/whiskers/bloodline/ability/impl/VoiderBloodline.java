@@ -57,7 +57,7 @@ public class VoiderBloodline extends AbstractBloodline {
          this.cooldown(player, "voider.void_blink");
       } else if (!this.manager().startVoidBlink(player, this.type() == BloodlineType.UNIVERSAL)) {
          this.profile(player).clearCooldown("voider.void_blink");
-         this.manager().showPopup(player, "No safe blink path ahead.", NamedTextColor.RED);
+         this.manager().showPopup(player, "No room to blink there - find a clearer spot.", NamedTextColor.RED);
       } else {
          this.manager().fx().playVanillaOnly(player.getLocation(), () -> ServerCompat.spawnParticle(player.getWorld(), "PORTAL", player.getLocation().add((double)0.0F, (double)1.0F, (double)0.0F), 42, 0.45, 0.6, 0.45, 0.05));
          player.getWorld().playSound(player.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, SoundCategory.PLAYERS, 1.0F, 1.2F);
@@ -70,11 +70,11 @@ public class VoiderBloodline extends AbstractBloodline {
          this.cooldown(player, "voider.void_control");
       } else if (!this.manager().startVoidControl(player, this.type() == BloodlineType.UNIVERSAL)) {
          this.profile(player).clearCooldown("voider.void_control");
-         this.manager().showPopup(player, "No valid player target in sight.", NamedTextColor.RED);
+         this.manager().showPopup(player, "No target in sight.", NamedTextColor.RED);
       } else {
          this.manager().fx().playVanillaOnly(player.getLocation(), () -> ServerCompat.spawnParticle(player.getWorld(), "PORTAL", player.getLocation().add((double)0.0F, (double)1.0F, (double)0.0F), 50, (double)0.5F, 0.8, (double)0.5F, 0.05));
          player.getWorld().playSound(player.getLocation(), Sound.ENTITY_ENDERMAN_TELEPORT, SoundCategory.PLAYERS, 1.0F, 1.0F);
-         this.activated(player, "Ability Activated");
+         this.activated(player, "Void Control: target blinded and rooted");
       }
    }
 
@@ -88,7 +88,7 @@ public class VoiderBloodline extends AbstractBloodline {
       } else {
          this.manager().startDarkened(player, this.type() == BloodlineType.UNIVERSAL);
          this.manager().fx().play("voider_darkened", player.getLocation(), null, 1.0, () -> ServerCompat.spawnParticle(player.getWorld(), "REVERSE_PORTAL", player.getLocation().add((double)0.0F, (double)1.0F, (double)0.0F), 60, 0.4, 0.8, 0.4, 0.05));
-         player.getWorld().playSound(player.getLocation(), ServerCompat.sound("ENTITY_WARDEN_NEARBY_CLOSE", "ENTITY_ENDERMAN_SCREAM"), SoundCategory.PLAYERS, 1.0F, 0.7F);
+         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_WARDEN_NEARBY_CLOSE, SoundCategory.PLAYERS, 1.0F, 0.7F);
          this.activated(player, "Ability Activated");
       }
    }
@@ -104,7 +104,7 @@ public class VoiderBloodline extends AbstractBloodline {
          this.cooldown(player, "voider.enderman_guard");
       } else {
          this.manager().startEndermanGuard(player);
-         this.activated(player, "Enderman Guard");
+         this.activated(player, "Enderman Guard: allied Endermen summoned");
       }
    }
 
@@ -124,6 +124,6 @@ public class VoiderBloodline extends AbstractBloodline {
    }
 
    public List<Component> describePassives(Player player) {
-      return List.of(Component.text("Level 4+: Night Vision", NamedTextColor.GRAY), Component.text("Invisibility only applies in the End", NamedTextColor.GRAY), Component.text("Higher levels strengthen blink values", NamedTextColor.GRAY), Component.text("Primary: Void Blink", NamedTextColor.GRAY), Component.text("Secondary: Void Control", NamedTextColor.GRAY), Component.text("Special: Darkened", NamedTextColor.GRAY), Component.text("Level 4: Enderman Guard", NamedTextColor.GRAY), Component.text("Level 5: Void Collapse / Void Domain", NamedTextColor.GRAY));
+      return List.of(Component.text("Level 4+: Night Vision", NamedTextColor.GRAY), Component.text("Invisibility only applies in the End", NamedTextColor.GRAY), Component.text("Higher levels strengthen blink values", NamedTextColor.GRAY), Component.text("Primary: Void Blink - teleport to where you look", NamedTextColor.GRAY), Component.text("Secondary: Void Control - blind and root the player or mob you look at", NamedTextColor.GRAY), Component.text("Special: Darkened", NamedTextColor.GRAY), Component.text("Level 4: Enderman Guard - summons allied Endermen that attack nearby enemies", NamedTextColor.GRAY), Component.text("Level 5: Void Collapse / Void Domain", NamedTextColor.GRAY));
    }
 }

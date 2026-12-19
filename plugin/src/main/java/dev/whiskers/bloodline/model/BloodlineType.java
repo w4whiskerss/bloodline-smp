@@ -4,7 +4,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
 import net.kyori.adventure.text.format.NamedTextColor;
-import dev.whiskers.bloodline.util.ServerCompat;
 import org.bukkit.Material;
 
 public enum BloodlineType {
@@ -17,7 +16,7 @@ public enum BloodlineType {
    VOIDER("Voider", Material.ENDER_EYE, NamedTextColor.DARK_PURPLE),
    VERDANT("Verdant", Material.FLOWERING_AZALEA, NamedTextColor.DARK_GREEN),
    SANGUINE("Sanguine", Material.REDSTONE_BLOCK, NamedTextColor.DARK_RED),
-   SHRIEKER("Shrieker", ServerCompat.SCULK_BLOCK, NamedTextColor.DARK_AQUA),
+   SHRIEKER("Shrieker", Material.SCULK, NamedTextColor.DARK_AQUA),
    UNIVERSAL("Omni", Material.NETHER_STAR, NamedTextColor.LIGHT_PURPLE);
 
    private final String displayName;
@@ -65,7 +64,6 @@ public enum BloodlineType {
       return (BloodlineType)base.get(ThreadLocalRandom.current().nextInt(base.size()));
    }
 
-   // $FF: synthetic method
    private static BloodlineType[] $values() {
       return new BloodlineType[]{AQUA, SPARTAN, EARTHIAN, RAIJU, OTZI, HERA, VOIDER, VERDANT, SANGUINE, SHRIEKER, UNIVERSAL};
    }

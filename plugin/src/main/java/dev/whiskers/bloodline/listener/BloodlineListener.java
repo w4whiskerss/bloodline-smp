@@ -23,12 +23,14 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityPotionEffectEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
+import org.bukkit.event.entity.EntityTargetLivingEntityEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.CraftItemEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
@@ -163,8 +165,49 @@ public final class BloodlineListener implements Listener {
    @EventHandler(
       ignoreCancelled = true
    )
+   public void onGuardTarget(EntityTargetLivingEntityEvent event) {
+      if (event.getTarget() != null && this.manager.isEndermanGuard(event.getEntity()) && !this.manager.guardMayTarget(event.getEntity(), event.getTarget())) {
+         event.setCancelled(true);
+      }
+
+   }
+
+   @EventHandler(
+      ignoreCancelled = true
+   )
+   public void onGuardChangeBlock(EntityChangeBlockEvent event) {
+      if (this.manager.isEndermanGuard(event.getEntity())) {
+         event.setCancelled(true);
+      }
+
+   }
+
+   @EventHandler(
+      priority = EventPriority.LOW,
+      ignoreCancelled = true
+   )
+   public void onGuardFriendlyFire(EntityDamageByEntityEvent event) {
+      if (this.manager.isEndermanGuard(event.getEntity()) && event.getDamager() instanceof Player && ((Player)event.getDamager()).getUniqueId().equals(this.manager.endermanGuardOwner(event.getEntity()))) {
+         event.setCancelled(true);
+      }
+
+   }
+
+   @EventHandler
+   public void onGuardDeath(EntityDeathEvent event) {
+      if (this.manager.isEndermanGuard(event.getEntity())) {
+         event.getDrops().clear();
+         event.setDroppedExp(0);
+         this.manager.forgetEndermanGuard(event.getEntity());
+      }
+
+   }
+
+   @EventHandler(
+      ignoreCancelled = true
+   )
    public void onMove(PlayerMoveEvent event) {
-      if ((this.manager.isBloodMaceFrozen(event.getPlayer()) || this.manager.isOtziFrozen(event.getPlayer())) && event.getTo() != null && event.getFrom().distanceSquared(event.getTo()) > 1.0E-4) {
+      if (this.manager.isBloodMaceFrozen(event.getPlayer()) && event.getTo() != null && event.getFrom().distanceSquared(event.getTo()) > 1.0E-4) {
          event.setTo(event.getFrom());
       } else {
          this.manager.handleMove(event.getPlayer(), event.getFrom(), event.getTo());
@@ -304,7 +347,6 @@ public final class BloodlineListener implements Listener {
          boolean upgrade = "upgrade_potion".equals(itemType);
          if (trait || upgrade) {
             if (this.manager.isBloodlineGameplayDisabled(event.getPlayer())) {
-               // don't waste the potion where bloodlines don't work
                this.manager.denyIfGameplayDisabled(event.getPlayer());
                event.setCancelled(true);
             } else if (trait) {
@@ -357,7 +399,7 @@ public final class BloodlineListener implements Listener {
                      }
 
                      if (var10000 == null && current.getType() == BloodlineType.SHRIEKER.icon()) {
-                        var10000 = BloodlineType.SHRIEKER; // sculk, or warped wart block on servers older than 1.19
+                        var10000 = BloodlineType.SHRIEKER;
                      }
 
                      BloodlineType type = var10000;
@@ -416,7 +458,6 @@ public final class BloodlineListener implements Listener {
       } else if (expected != null) {
          boolean mace = this.plugin.getCustomItems().isBloodMace(expected);
          if (mace || this.plugin.getCustomItems().isOmniBlade(expected)) {
-            // unique items: one per craft, never shift-click / mass craft
             if (event.isShiftClick()) {
                event.setCancelled(true);
             } else if (mace) {
@@ -436,10 +477,6 @@ public final class BloodlineListener implements Listener {
 
    }
 
-   /**
-    * Crafter blocks don't fire PrepareItemCraftEvent/CraftItemEvent, so custom results are validated here too.
-    * CrafterCraftEvent only exists on 1.21+, so it is looked up by name and skipped on older servers.
-    */
    @SuppressWarnings("unchecked")
    public void registerCrafterGuard() {
       try {
@@ -515,7 +552,6 @@ public final class BloodlineListener implements Listener {
    )
    public void onBucketFill(PlayerBucketFillEvent event) {
       if (this.manager.isInsideProtectedHellDomain(event.getBlock().getLocation()) || this.manager.isTemporarySurgeWater(event.getBlock().getLocation())) {
-         // can't scoop Tidal Surge water into a bucket (would make permanent sources)
          event.setCancelled(true);
       }
 
@@ -546,7 +582,6 @@ public final class BloodlineListener implements Listener {
       if (this.manager.isInsideProtectedHellDomain(event.getBlock().getLocation()) || this.manager.isInsideProtectedHellDomain(event.getToBlock().getLocation())) {
          event.setCancelled(true);
       } else if (this.manager.isTemporarySurgeWater(event.getBlock().getLocation())) {
-         // Tidal Surge water must not spread, otherwise the flowed-out water is never cleaned up
          event.setCancelled(true);
       }
 

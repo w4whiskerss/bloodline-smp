@@ -71,6 +71,27 @@ drops:
   player-kills-only: true
   blood-drop-chance: 0.08
   mob-blood-drop-chance: 0.025
+  # Stops kill farming (spawn traps, two players trading kills, alt accounts, one player hoarding potions).
+  # A kill that is blocked still costs the victim their level; it just drops no potion.
+  anti-farm:
+    enabled: true
+    # tell the killer why nothing dropped
+    notify-killer: true
+    # write every blocked drop to the console (useful for spotting farms)
+    log-blocked: false
+    # the same two players can only get a drop from each other once per this many minutes, in either direction
+    pair-cooldown-minutes: 60
+    # most kill drops one player can collect per hour / per 24 hours (0 = no limit)
+    max-per-killer-per-hour: 4
+    max-per-killer-per-day: 15
+    # a victim who has already died this many times in the window drops nothing more (spawn traps; 0 = off)
+    victim-max-deaths-in-window: 2
+    victim-window-minutes: 30
+    # nothing drops if the victim logged in or respawned less than this many seconds ago (0 = off)
+    victim-min-alive-seconds: 120
+    # nothing drops when killer and victim connect from the same IP address (alt accounts).
+    # Loopback addresses (127.x, a proxy without IP forwarding) are ignored. Turn off if players share a home connection.
+    block-same-ip: true
 
 bloodlines:
   aqua:
@@ -221,6 +242,11 @@ bloodlines:
       strength-per-level: 0.08
       cooldown-seconds: 25
       cooldown-reduction-per-level: 2
+      # whoever you dash through takes this much damage (once per dash)
+      hit-damage: 4.0
+      hit-damage-per-level: 0.5
+      hit-radius: 1.6
+      hit-knockback: 0.8
     electric-shock:
       range: 18.0
       duration-ticks: 80
@@ -237,6 +263,10 @@ bloodlines:
       duration-seconds: 12
       strength: 2.1
       trail-damage: 2.0
+      hit-damage: 3.0
+      hit-damage-per-level: 0.5
+      hit-radius: 1.6
+      hit-knockback: 0.8
       cooldown-seconds: 120
       cooldown-reduction-per-level: 0
 
@@ -244,6 +274,8 @@ bloodlines:
     freeze:
       range: 18.0
       duration-seconds: 5
+      # Slowness level minus one (4 = Slowness V). The target also gets the powder-snow freeze effect.
+      slowness-amplifier: 4
       cooldown-seconds: 90
       cooldown-reduction-per-level: 5
     freezing-aura:
@@ -274,6 +306,10 @@ bloodlines:
       strength: 2.2
       cooldown-seconds: 45
       cooldown-reduction-per-level: 3
+      hit-damage: 4.0
+      hit-damage-per-level: 0.5
+      hit-radius: 1.6
+      hit-knockback: 0.8
     control:
       range: 18.0
       duration-seconds: 5
@@ -312,6 +348,11 @@ bloodlines:
       duration-seconds: 5
       cooldown-seconds: 180
       cooldown-reduction-per-level: 10
+    enderman-guard:
+      # allied Endermen summoned around you; they attack nearby enemies and never you
+      count: 6
+      duration-seconds: 10
+      target-radius: 10.0
 
   verdant:
     # Nature: heals itself, poisons enemies, outlasts people. Poison immune; takes extra fire damage.
@@ -439,6 +480,10 @@ bloodlines:
     rift-dash:
       cooldown-seconds: 45
       cooldown-reduction-per-level: 3
+      hit-damage: 4.0
+      hit-damage-per-level: 0.5
+      hit-radius: 1.6
+      hit-knockback: 0.8
     blood-fusion:
       cooldown-seconds: 240
       cooldown-reduction-per-level: 10

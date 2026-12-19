@@ -9,7 +9,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
-/** Drawing for Minecraft 26.2. */
 final class McGfx implements Gfx {
    private static final Map<String, Identifier> ICONS = new HashMap<String, Identifier>();
    private final GuiGraphicsExtractor graphics;
@@ -20,7 +19,6 @@ final class McGfx implements Gfx {
       this.font = font;
    }
 
-   /** Text with an alpha of 0 is drawn invisible, so plain RGB colours get full alpha. */
    static int opaque(int color) {
       return (color & -16777216) == 0 ? color | -16777216 : color;
    }
@@ -55,7 +53,6 @@ final class McGfx implements Gfx {
    private static Identifier findTexture(String bloodline, String iconKey) {
       Minecraft client = Minecraft.getInstance();
       if (!bloodline.isBlank()) {
-         // class-specific icon first (e.g. raiju_dash.png / hera_dash.png), since several bloodlines share ability names
          Identifier classTexture = Identifier.fromNamespaceAndPath("bloodline_hotkeys", "textures/abilities/" + bloodline + "_" + iconKey + ".png");
          if (client.getResourceManager().getResource(classTexture).isPresent()) {
             return classTexture;

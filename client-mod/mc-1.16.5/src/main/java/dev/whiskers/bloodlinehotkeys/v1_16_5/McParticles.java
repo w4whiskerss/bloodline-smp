@@ -13,7 +13,6 @@ import net.minecraft.particle.ParticleType;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.registry.Registry;
 
-/** Spawns the mod's effect particles in the client world (Minecraft 1.16.5). */
 final class McParticles implements ParticleSink {
    private final Map<String, ParticleEffect> cache = new HashMap<String, ParticleEffect>();
 
@@ -27,7 +26,6 @@ final class McParticles implements ParticleSink {
       }
    }
 
-   /** The first listed particle that exists and needs no extra data. */
    private ParticleEffect resolve(String names) {
       if (!this.cache.containsKey(names)) {
          ParticleEffect found = null;

@@ -4,15 +4,6 @@ import java.util.logging.Logger;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 
-/**
- * Version-tolerant game rule setter.
- *
- * Minecraft 1.21.11 renamed the camelCase game rules to snake_case
- * (doDaylightCycle -> advance_time, doWeatherCycle -> advance_weather, ...).
- * Commands with an unknown rule name throw a CommandSyntaxException, which
- * Bukkit.dispatchCommand rethrows as CommandException, so each candidate
- * name is tried in turn and failures are logged instead of crashing onEnable.
- */
 public final class WorldRules {
    public static final String[] DAYLIGHT_CYCLE = {"advance_time", "doDaylightCycle"};
    public static final String[] WEATHER_CYCLE = {"advance_weather", "doWeatherCycle"};

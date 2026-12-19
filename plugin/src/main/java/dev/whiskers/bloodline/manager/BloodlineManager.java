@@ -21,6 +21,7 @@ import dev.whiskers.bloodline.util.ServerCompat;
 import dev.whiskers.bloodline.util.TimeUtil;
 import java.io.File;
 import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -30,6 +31,7 @@ import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashSet;
@@ -59,12 +61,15 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
+import org.bukkit.FluidCollisionMode;
 import org.bukkit.World;
 import org.bukkit.World.Environment;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Enderman;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Fireball;
 import org.bukkit.entity.LivingEntity;
@@ -105,6 +110,10 @@ public final class BloodlineManager {
    private final Map<UUID, EarthianWorldbreakerState> earthianWorldbreakers = new ConcurrentHashMap();
    private final Map<UUID, Long> voidBlinkHits = new ConcurrentHashMap();
    private final Map<UUID, Long> universalBloodFusionUntil = new ConcurrentHashMap();
+   private final DropGuard dropGuard = new DropGuard();
+   private final Map<UUID, UUID> endermanGuards = new ConcurrentHashMap();
+   private final Set<UUID> meleeHitsInProgress = ConcurrentHashMap.newKeySet();
+   private final List<List<TemporaryTerrainBlock>> pendingCages = new CopyOnWriteArrayList();
    private final Map<UUID, Long> universalAscensionUntil = new ConcurrentHashMap();
    private final Map<UUID, Long> universalRiftDashUntil = new ConcurrentHashMap();
    private final Map<UUID, RaijuChargeState> raijuCharges = new ConcurrentHashMap();
@@ -134,7 +143,6 @@ public final class BloodlineManager {
    private final NamespacedKey universalRecipeKey;
    private final NamespacedKey abilityNullifierRecipeKey;
    private final NamespacedKey upgradePotionRecipeKey;
-   // Craftable trait/upgrade potions (see registerCraftablePotionRecipes). Cached so crafting events never read the config.
    private final Map<BloodlineType, Material> craftableTraitSpecials = new EnumMap(BloodlineType.class);
    private boolean craftableTraitBaseIsUpgradePotion = true;
    private Material craftableTraitBaseMaterial = Material.POTION;
@@ -188,6 +196,38 @@ public final class BloodlineManager {
 
    public void shutdown() {
       this.shrieker.restoreAll();
+
+      for(UUID guardOwner : Set.copyOf(this.endermanGuards.values())) {
+         this.removeEndermanGuards(guardOwner);
+      }
+
+      for(UUID owner : new ArrayList<UUID>(this.earthianWorldbreakers.keySet())) {
+         EarthianWorldbreakerState worldbreaker = (EarthianWorldbreakerState)this.earthianWorldbreakers.remove(owner);
+         if (worldbreaker != null) {
+            this.restoreTemporaryTerrain(worldbreaker);
+         }
+      }
+
+      for(UUID owner : new ArrayList<UUID>(this.spartanHellDominions.keySet())) {
+         HellDominionState dominion = (HellDominionState)this.spartanHellDominions.remove(owner);
+         if (dominion != null) {
+            this.endHellDominion(Bukkit.getPlayer(owner), dominion, true);
+         }
+      }
+
+      for(UUID owner : new ArrayList<UUID>(this.otziSlipperyFields.keySet())) {
+         OtziSlipperyFieldState slipperyField = (OtziSlipperyFieldState)this.otziSlipperyFields.remove(owner);
+         if (slipperyField != null) {
+            this.restoreTemporaryBlockStates(slipperyField.changedBlocks());
+         }
+      }
+
+      for(List<TemporaryTerrainBlock> cage : new ArrayList<List<TemporaryTerrainBlock>>(this.pendingCages)) {
+         if (this.pendingCages.remove(cage)) {
+            this.restoreTemporaryTerrain(new EarthianWorldbreakerState(0L, (Location)null, (double)0.0F, cage));
+         }
+      }
+
       for(UUID surgeOwner : new ArrayList<UUID>(this.tidalSurges.keySet())) {
          TidalSurgeState surge = this.tidalSurges.remove(surgeOwner);
          if (surge != null) {
@@ -211,10 +251,10 @@ public final class BloodlineManager {
       recipe.shape(new String[]{"NAN", "EDV", "NSN"});
       recipe.setIngredient('N', Material.NETHER_STAR);
       recipe.setIngredient('D', Material.DRAGON_EGG);
-      recipe.setIngredient('A', ServerCompat.SHARD_ITEM);
-      recipe.setIngredient('S', ServerCompat.SHARD_ITEM);
-      recipe.setIngredient('E', ServerCompat.SHARD_ITEM);
-      recipe.setIngredient('V', ServerCompat.SHARD_ITEM);
+      recipe.setIngredient('A', Material.DISC_FRAGMENT_5);
+      recipe.setIngredient('S', Material.DISC_FRAGMENT_5);
+      recipe.setIngredient('E', Material.DISC_FRAGMENT_5);
+      recipe.setIngredient('V', Material.DISC_FRAGMENT_5);
       Bukkit.addRecipe(recipe);
       Bukkit.removeRecipe(new NamespacedKey(this.plugin, "omni_blade"));
       Bukkit.removeRecipe(this.abilityNullifierRecipeKey);
@@ -236,7 +276,6 @@ public final class BloodlineManager {
          case AQUA -> material = Material.WATER_BUCKET;
          case EARTHIAN -> material = Material.DIRT;
          case HERA -> {
-            // Breeze Rod only exists on 1.21+; fall back to a feather on older servers
             material = Material.matchMaterial("BREEZE_ROD");
             if (material == null) {
                material = Material.FEATHER;
@@ -245,11 +284,11 @@ public final class BloodlineManager {
          case OTZI -> material = Material.BLUE_ICE;
          case VERDANT -> material = Material.FLOWERING_AZALEA;
          case SANGUINE -> material = Material.REDSTONE_BLOCK;
-         case SHRIEKER -> material = ServerCompat.SCULK_BLOCK;
+         case SHRIEKER -> material = Material.SCULK;
          case RAIJU -> material = Material.RABBIT_FOOT;
          case SPARTAN -> material = Material.BLAZE_POWDER;
          case VOIDER -> material = Material.ENDER_PEARL;
-         default -> material = null; // Omni is not craftable as a trait potion
+         default -> material = null;
       }
 
       return material;
@@ -270,14 +309,6 @@ public final class BloodlineManager {
       return fallback;
    }
 
-   /**
-    * Craftable potions, ported from the Craftorithm recipes bloodline_*_trait_potion.yml and bloodline_upgrade_potion.yml.
-    * <p>Trait potion (3x3):  D B D / P E P / S D S  &mdash; D diamond, B blaze rod, E ender eye,
-    * P base ingredient (default: Upgrade Potion), S the bloodline specific item.
-    * <p>Upgrade potion (3x3): X L X / L E L / X L X &mdash; X experience bottle, L lapis lazuli, E ender eye.
-    * <p>The vanilla recipes are only registered for the recipe book / ingredient remainders (e.g. the empty bucket);
-    * the real validation of our custom items happens in {@link #resolveCustomCraftResult(ItemStack[])}.
-    */
    private void registerCraftablePotionRecipes() {
       for(BloodlineType type : BloodlineType.values()) {
          Bukkit.removeRecipe(this.traitPotionRecipeKey(type));
@@ -343,7 +374,6 @@ public final class BloodlineManager {
       }
    }
 
-   /** A plain vanilla item: right material and not one of this plugin's custom items. */
    private boolean isPlainMaterial(ItemStack item, Material material) {
       return item != null && item.getType() == material && this.plugin.getCustomItems().getItemType(item) == null;
    }
@@ -380,9 +410,9 @@ public final class BloodlineManager {
             if (index == 4) {
                expected = Material.ENDER_EYE;
             } else if (index % 2 == 0) {
-               expected = Material.EXPERIENCE_BOTTLE; // corners
+               expected = Material.EXPERIENCE_BOTTLE;
             } else {
-               expected = Material.LAPIS_LAZULI; // edges
+               expected = Material.LAPIS_LAZULI;
             }
 
             if (!this.isPlainMaterial(matrix[index], expected)) {
@@ -405,6 +435,7 @@ public final class BloodlineManager {
    }
 
    public void handleJoin(Player player) {
+      this.dropGuard.joined(player.getUniqueId(), System.currentTimeMillis());
       this.fxService.forget(player.getUniqueId());
       this.clientHudPlayers.remove(player.getUniqueId());
       this.clientHotkeyPlayers.remove(player.getUniqueId());
@@ -491,6 +522,8 @@ public final class BloodlineManager {
    }
 
    public void handleQuit(Player player) {
+      this.dropGuard.left(player.getUniqueId());
+      this.removeEndermanGuards(player.getUniqueId());
       this.endVoidFlight(player, true);
       this.removeAllPassives(player);
       this.plugin.getPlayerDataManager().unload(player.getUniqueId());
@@ -524,7 +557,11 @@ public final class BloodlineManager {
       this.raijuCharges.remove(player.getUniqueId());
       this.raijuElectroDashUntil.remove(player.getUniqueId());
       this.otziFrozenPlayers.remove(player.getUniqueId());
-      this.otziSlipperyFields.remove(player.getUniqueId());
+      OtziSlipperyFieldState slipperyField = (OtziSlipperyFieldState)this.otziSlipperyFields.remove(player.getUniqueId());
+      if (slipperyField != null) {
+         this.restoreTemporaryBlockStates(slipperyField.changedBlocks());
+      }
+
       this.endHeraFlight(player, true);
       this.heraDoubleJumps.remove(player.getUniqueId());
       this.heraControls.remove(player.getUniqueId());
@@ -640,7 +677,6 @@ public final class BloodlineManager {
                bloodline.handleFourthAbility(player);
                this.markDirty(player);
             }
-            // bloodlines without a fourth ability (e.g. Aqua, Otzi) ignore the key silently
 
          }
       }
@@ -660,7 +696,6 @@ public final class BloodlineManager {
                bloodline.handleFifthAbility(player);
                this.markDirty(player);
             }
-            // bloodlines without a fifth ability (e.g. Aqua, Otzi) ignore the key silently
 
          }
       }
@@ -922,7 +957,6 @@ public final class BloodlineManager {
       }
    }
 
-   /** True for the temporary source blocks placed by Aqua's Tidal Surge (used to stop them spreading). */
    public boolean isTemporarySurgeWater(Location location) {
       return location != null && !this.temporarySurgeWater.isEmpty() && this.temporarySurgeWater.contains(BloodlineManager.BlockKey.of(location));
    }
@@ -1029,6 +1063,7 @@ public final class BloodlineManager {
       Vector direction = player.getEyeLocation().getDirection().normalize().multiply(strength);
       direction.setY(Math.max(0.12, direction.getY() * 0.15));
       player.setVelocity(direction);
+      this.startDashSweep(player, "universal.rift-dash", (int)(durationMillis / 50L), "WITCH|SPELL_WITCH");
       this.fxService.play("universal_rift_dash", player.getLocation(), player.getEyeLocation().getDirection(), 1.0, () -> ServerCompat.spawnParticle(player.getWorld(), "WITCH|SPELL_WITCH", player.getLocation().add((double)0.0F, (double)1.0F, (double)0.0F), 40, 0.4, (double)0.5F, 0.4, 0.04));
    }
 
@@ -1050,6 +1085,52 @@ public final class BloodlineManager {
       player.setGlowing(true);
       player.setAllowFlight(true);
       this.fxService.play("universal_ascension", player.getLocation(), null, 1.0, () -> ServerCompat.spawnParticle(player.getWorld(), "END_ROD", player.getLocation().add((double)0.0F, (double)1.0F, (double)0.0F), 70, 0.55, 0.8, 0.55, 0.03));
+   }
+
+   public void startDashSweep(Player player, String configKey, int durationTicks, String particles) {
+      FileConfiguration config = this.plugin.getConfig();
+      String base = "bloodlines." + configKey + ".";
+      int level = Math.max(1, this.profile(player).activeLevel());
+      double damage = config.getDouble(base + "hit-damage", (double)4.0F) + (double)(level - 1) * config.getDouble(base + "hit-damage-per-level", (double)0.5F);
+      double radius = config.getDouble(base + "hit-radius", 1.6);
+      double knockback = config.getDouble(base + "hit-knockback", 0.8);
+      if (!(damage <= (double)0.0F) && durationTicks > 0) {
+         Set<UUID> alreadyHit = ConcurrentHashMap.newKeySet();
+         long endsAt = System.currentTimeMillis() + (long)durationTicks * 50L;
+         this.plugin.getServer().getScheduler().runTaskTimer(this.plugin, (task) -> {
+            if (player.isOnline() && !player.isDead() && System.currentTimeMillis() <= endsAt && !this.isBloodlineGameplayDisabled(player)) {
+               for(LivingEntity target : player.getLocation().add((double)0.0F, (double)1.0F, (double)0.0F).getNearbyLivingEntities(radius, (entity) -> this.isEnemyTarget(player, entity))) {
+                  if (alreadyHit.add(target.getUniqueId())) {
+                     boolean marked = this.meleeHitsInProgress.add(player.getUniqueId());
+
+                     try {
+                        target.damage(damage, player);
+                     } finally {
+                        if (marked) {
+                           this.meleeHitsInProgress.remove(player.getUniqueId());
+                        }
+
+                     }
+
+                     Vector push = target.getLocation().toVector().subtract(player.getLocation().toVector()).setY(0);
+                     if (push.lengthSquared() > 1.0E-4) {
+                        target.setVelocity(target.getVelocity().add(push.normalize().multiply(knockback).setY(0.25)));
+                     }
+
+                     ServerCompat.spawnParticle(target.getWorld(), particles, target.getLocation().add((double)0.0F, (double)1.0F, (double)0.0F), 14, 0.3, 0.5, 0.3, 0.05);
+                  }
+               }
+
+            } else {
+               task.cancel();
+            }
+         }, 1L, 1L);
+      }
+   }
+
+   public boolean hasRaijuLightningTarget(Player player) {
+      double radius = this.plugin.getConfig().getDouble("bloodlines.raiju.lightning-strike.radius", (double)10.0F);
+      return !player.getLocation().getNearbyLivingEntities(radius, (target) -> this.isEnemyTarget(player, target)).isEmpty();
    }
 
    public void raijuLightningStrike(Player player) {
@@ -1084,9 +1165,14 @@ public final class BloodlineManager {
 
    public boolean startRaijuElectricCharges(Player player, String key) {
       PlayerProfile profile = this.profile(player);
-      if (profile.getCooldown(key) > System.currentTimeMillis()) {
+      boolean noCooldowns = this.zeroCooldownPlayers.contains(player.getUniqueId());
+      if (!noCooldowns && profile.getCooldown(key) > System.currentTimeMillis()) {
          return false;
       } else {
+         if (noCooldowns) {
+            profile.clearCooldown(key);
+         }
+
          this.raijuCharges.put(player.getUniqueId(), new RaijuChargeState(10, System.currentTimeMillis()));
          this.pushClientState(player, false);
          this.fxService.play("raiju_electric_charges", player.getLocation(), null, 1.0, null);
@@ -1101,6 +1187,7 @@ public final class BloodlineManager {
       Vector velocity = player.getEyeLocation().getDirection().normalize().multiply(this.plugin.getConfig().getDouble("bloodlines.raiju.electro-dash.strength", 2.1));
       velocity.setY(Math.max(0.15, velocity.getY() * 0.2));
       player.setVelocity(velocity);
+      this.startDashSweep(player, "raiju.electro-dash", (int)(durationSeconds * 20L), "ELECTRIC_SPARK");
       this.fxService.play("raiju_electro_dash", player.getLocation(), player.getEyeLocation().getDirection(), 1.0, () -> ServerCompat.spawnParticle(player.getWorld(), "ELECTRIC_SPARK", player.getLocation().add((double)0.0F, (double)1.0F, (double)0.0F), 65, (double)0.5F, (double)0.5F, (double)0.5F, 0.12));
    }
 
@@ -1111,8 +1198,8 @@ public final class BloodlineManager {
       } else {
          long endsAt = System.currentTimeMillis() + this.plugin.getConfig().getLong("bloodlines.otzi.freeze.duration-seconds", 5L) * 1000L;
          this.otziFrozenPlayers.put(target.getUniqueId(), new OtziFreezeState(player.getUniqueId(), endsAt, target.getLocation()));
-         target.addPotionEffect(new PotionEffect(ServerCompat.effect("SLOWNESS", "SLOW"), 120, 10, true, true, true));
-         target.addPotionEffect(new PotionEffect(ServerCompat.effect("MINING_FATIGUE", "SLOW_DIGGING"), 120, 10, true, true, true));
+         target.addPotionEffect(new PotionEffect(ServerCompat.effect("SLOWNESS", "SLOW"), 120, this.plugin.getConfig().getInt("bloodlines.otzi.freeze.slowness-amplifier", 4), true, true, true));
+         target.setFreezeTicks(target.getMaxFreezeTicks());
          this.fxService.play("otzi_freeze", target.getLocation(), null, 1.0, () -> ServerCompat.spawnParticle(target.getWorld(), "SNOWFLAKE", target.getLocation().add((double)0.0F, (double)1.0F, (double)0.0F), 60, 0.45, 0.8, 0.45, 0.03));
          target.getWorld().playSound(target.getLocation(), Sound.BLOCK_GLASS_BREAK, SoundCategory.PLAYERS, 0.8F, 0.65F);
          return true;
@@ -1342,7 +1429,6 @@ public final class BloodlineManager {
       this.removeVoidFlightElytra(player);
       ItemStack currentChestplate = player.getInventory().getChestplate();
       if (!this.storedChestplates.containsKey(player.getUniqueId())) {
-         // a restart while already flying must keep the original chestplate (the elytra was just removed above)
          this.storedChestplates.put(player.getUniqueId(), currentChestplate == null ? new ItemStack(Material.AIR) : currentChestplate.clone());
       }
 
@@ -1699,26 +1785,31 @@ public final class BloodlineManager {
 
       for(int x = -1; x <= 1; ++x) {
          for(int z = -1; z <= 1; ++z) {
-            for(int y = 0; y <= 3; ++y) {
-               boolean wall = Math.abs(x) == 1 || Math.abs(z) == 1 || y == 3;
-               if (wall) {
+            for(int y = -1; y <= 3; ++y) {
+               boolean shell = Math.abs(x) == 1 || Math.abs(z) == 1 || y == 3 || y == -1;
+               if (shell) {
                   Block block = center.clone().add((double)x, (double)y, (double)z).getBlock();
-                  if (block.getType() != Material.BEDROCK) {
+                  BloodlineManager.BlockKey key = BloodlineManager.BlockKey.of(block.getLocation());
+                  if (block.getType() != Material.BEDROCK && !this.protectedCageBlocks.contains(key) && !(block.getState() instanceof org.bukkit.block.Container)) {
                      changed.add(new TemporaryTerrainBlock(block.getLocation(), block.getState()));
                      block.setType(Material.OBSIDIAN, false);
-                     this.protectedCageBlocks.add(BloodlineManager.BlockKey.of(block.getLocation()));
+                     this.protectedCageBlocks.add(key);
                   }
                }
             }
          }
       }
 
+      this.pendingCages.add(changed);
       player.teleport(center.clone().add((double)0.5F, 0.1, (double)0.5F));
       player.addPotionEffect(new PotionEffect(ServerCompat.effect("RESISTANCE", "DAMAGE_RESISTANCE"), (int)durationTicks, 1, true, true, true));
       player.addPotionEffect(new PotionEffect(ServerCompat.effect("FIRE_RESISTANCE"), (int)durationTicks, 0, true, true, true));
       this.fxService.play("earthian_obsidian_cage", player.getLocation(), null, 1.0, () -> ServerCompat.spawnParticle(player.getWorld(), "PORTAL", player.getLocation().add((double)0.0F, (double)1.0F, (double)0.0F), 40, 0.7, 1.2, 0.7, 0.03));
       this.plugin.getServer().getScheduler().runTaskLater(this.plugin, () -> {
-         this.restoreTemporaryTerrain(new EarthianWorldbreakerState(0L, center, (double)0.0F, changed));
+         if (this.pendingCages.remove(changed)) {
+            this.restoreTemporaryTerrain(new EarthianWorldbreakerState(0L, center, (double)0.0F, changed));
+         }
+
          changed.forEach((block) -> this.protectedCageBlocks.remove(BloodlineManager.BlockKey.of(block.location())));
       }, durationTicks);
       return true;
@@ -1768,11 +1859,105 @@ public final class BloodlineManager {
    }
 
    public void startEndermanGuard(Player player) {
-      player.addPotionEffect(new PotionEffect(ServerCompat.effect("SPEED"), 200, 1, true, true, true));
-      player.addPotionEffect(new PotionEffect(ServerCompat.effect("RESISTANCE", "DAMAGE_RESISTANCE"), 200, 0, true, true, true));
-      player.addPotionEffect(new PotionEffect(ServerCompat.effect("STRENGTH", "INCREASE_DAMAGE"), 200, 0, true, true, true));
-      this.fxService.play("voider_enderman_guard", player.getLocation(), null, 1.0, () -> ServerCompat.spawnParticle(player.getWorld(), "PORTAL", player.getLocation().add((double)0.0F, (double)1.0F, (double)0.0F), 100, 0.9, (double)1.0F, 0.9, 0.05));
+      FileConfiguration config = this.plugin.getConfig();
+      int durationTicks = Math.max(20, config.getInt("bloodlines.voider.enderman-guard.duration-seconds", 10) * 20);
+      int count = Math.max(0, config.getInt("bloodlines.voider.enderman-guard.count", 6));
+      double radius = Math.max((double)3.0F, config.getDouble("bloodlines.voider.enderman-guard.target-radius", (double)10.0F));
+      player.addPotionEffect(new PotionEffect(ServerCompat.effect("SPEED"), durationTicks, 1, true, true, true));
+      player.addPotionEffect(new PotionEffect(ServerCompat.effect("RESISTANCE", "DAMAGE_RESISTANCE"), durationTicks, 0, true, true, true));
+      player.addPotionEffect(new PotionEffect(ServerCompat.effect("STRENGTH", "INCREASE_DAMAGE"), durationTicks, 0, true, true, true));
+      UUID ownerId = player.getUniqueId();
+      this.removeEndermanGuards(ownerId);
+
+      for(int i = 0; i < count; ++i) {
+         double angle = (Math.PI * 2.0 * (double)i) / (double)count;
+         Location spot = player.getLocation().clone().add(Math.cos(angle) * 2.5, (double)0.0F, Math.sin(angle) * 2.5);
+         if (!spot.getBlock().isPassable() || !spot.clone().add((double)0.0F, (double)1.0F, (double)0.0F).getBlock().isPassable()) {
+            spot = player.getLocation().clone();
+         }
+
+         Enderman guard = (Enderman)player.getWorld().spawn(spot, Enderman.class);
+         guard.setPersistent(false);
+         guard.setRemoveWhenFarAway(true);
+         guard.setCanPickupItems(false);
+         guard.customName(Component.text(player.getName() + "'s Guard", NamedTextColor.DARK_PURPLE));
+         guard.setCustomNameVisible(true);
+         this.endermanGuards.put(guard.getUniqueId(), ownerId);
+      }
+
+      long endsAt = System.currentTimeMillis() + (long)durationTicks * 50L;
+      this.plugin.getServer().getScheduler().runTaskTimer(this.plugin, (task) -> {
+         Player owner = Bukkit.getPlayer(ownerId);
+         if (owner != null && owner.isOnline() && !owner.isDead() && System.currentTimeMillis() < endsAt) {
+            this.directEndermanGuards(owner, radius);
+         } else {
+            this.removeEndermanGuards(ownerId);
+            task.cancel();
+         }
+
+      }, 5L, 5L);
+      this.fxService.play("voider_enderman_guard", player.getLocation(), null, 1.0, () -> ServerCompat.spawnParticle(player.getWorld(), "PORTAL", player.getLocation().add((double)0.0F, (double)1.0F, (double)0.0F), 100, 0.9, (double)1.0F, 0.9, 0.08));
       player.getWorld().playSound(player.getLocation(), Sound.ENTITY_ENDERMAN_AMBIENT, SoundCategory.PLAYERS, 1.0F, 0.8F);
+   }
+
+   private void directEndermanGuards(Player owner, double radius) {
+      Location center = owner.getLocation();
+      List<LivingEntity> enemies = new ArrayList<LivingEntity>(center.getNearbyLivingEntities(radius, (entity) -> entity.isValid() && this.isEnemyTarget(owner, entity)));
+      enemies.sort(Comparator.comparingDouble((entity) -> entity.getLocation().distanceSquared(center)));
+      int index = 0;
+
+      for(Map.Entry<UUID, UUID> entry : Set.copyOf(this.endermanGuards.entrySet())) {
+         if (owner.getUniqueId().equals(entry.getValue())) {
+            Entity entity = Bukkit.getEntity((UUID)entry.getKey());
+            if (entity instanceof Enderman) {
+               Enderman guard = (Enderman)entity;
+               if (guard.isValid()) {
+                  if (enemies.isEmpty()) {
+                     guard.setTarget((LivingEntity)null);
+                     if (guard.getLocation().distanceSquared(center) > (double)256.0F) {
+                        guard.teleport(center);
+                     }
+                  } else {
+                     guard.setTarget((LivingEntity)enemies.get(index % enemies.size()));
+                     ++index;
+                  }
+               }
+            }
+         }
+      }
+
+   }
+
+   private void removeEndermanGuards(UUID owner) {
+      for(Map.Entry<UUID, UUID> entry : Set.copyOf(this.endermanGuards.entrySet())) {
+         if (owner.equals(entry.getValue())) {
+            this.endermanGuards.remove(entry.getKey());
+            Entity entity = Bukkit.getEntity((UUID)entry.getKey());
+            if (entity != null) {
+               ServerCompat.spawnParticle(entity.getWorld(), "PORTAL", entity.getLocation().add((double)0.0F, (double)1.0F, (double)0.0F), 20, 0.3, 0.5, 0.3, 0.1);
+               entity.remove();
+            }
+         }
+      }
+
+   }
+
+   public boolean isEndermanGuard(Entity entity) {
+      return this.endermanGuards.containsKey(entity.getUniqueId());
+   }
+
+   public UUID endermanGuardOwner(Entity entity) {
+      return (UUID)this.endermanGuards.get(entity.getUniqueId());
+   }
+
+   public boolean guardMayTarget(Entity guard, LivingEntity target) {
+      UUID ownerId = (UUID)this.endermanGuards.get(guard.getUniqueId());
+      Player owner = ownerId == null ? null : Bukkit.getPlayer(ownerId);
+      return owner != null && this.isEnemyTarget(owner, target);
+   }
+
+   public void forgetEndermanGuard(Entity entity) {
+      this.endermanGuards.remove(entity.getUniqueId());
    }
 
    public void startVoiderFinalAbility(Player player) {
@@ -2007,7 +2192,6 @@ public final class BloodlineManager {
       }
    }
 
-   /** @return true if the potion was used (false = nothing happened, so it should not be consumed) */
    public boolean applyUpgradePotion(Player player) {
       if (this.denyIfGameplayDisabled(player)) {
          return false;
@@ -2160,6 +2344,17 @@ public final class BloodlineManager {
    }
 
    public void handleMeleeHit(Player attacker, Entity target) {
+      if (this.meleeHitsInProgress.add(attacker.getUniqueId())) {
+         try {
+            this.applyMeleeHitEffects(attacker, target);
+         } finally {
+            this.meleeHitsInProgress.remove(attacker.getUniqueId());
+         }
+
+      }
+   }
+
+   private void applyMeleeHitEffects(Player attacker, Entity target) {
       if (!this.isBloodlineGameplayDisabled(attacker)) {
          PlayerProfile attackerProfile = this.profile(attacker);
          if (target instanceof LivingEntity) {
@@ -2256,7 +2451,6 @@ public final class BloodlineManager {
       boolean lastLevel = victimProfile.activeLevel() <= 1;
       ItemStack reward;
       if (lastLevel) {
-         // on the last level only the trait potion can drop (never an upgrade potion)
          double lastLevelChance = this.plugin.getConfig().getDouble("drops.last-level-trait-potion-chance", (double)1.0F);
          reward = ThreadLocalRandom.current().nextDouble() < lastLevelChance ? this.plugin.getCustomItems().createTraitPotion(dropType, dropLevel, "Dropped from player kills.") : null;
       } else {
@@ -2267,8 +2461,19 @@ public final class BloodlineManager {
       boolean penaltyApplies = !this.isBloodlineGameplayDisabled(victim);
       boolean killedByPlayer = killer != null && !killer.getUniqueId().equals(victim.getUniqueId());
       boolean dropsAllowed = killedByPlayer || !this.plugin.getConfig().getBoolean("drops.player-kills-only", true);
-      if (reward != null && penaltyApplies && dropsAllowed) {
-         victim.getWorld().dropItemNaturally(victim.getLocation(), reward);
+      long dropNow = System.currentTimeMillis();
+      Player rewardedKiller = killedByPlayer ? killer : null;
+      boolean wouldDrop = reward != null && penaltyApplies && dropsAllowed;
+      String blockedReason = wouldDrop ? this.dropGuard.check(victim.getUniqueId(), rewardedKiller == null ? null : rewardedKiller.getUniqueId(), addressOf(victim), rewardedKiller == null ? null : addressOf(rewardedKiller), dropNow, this.dropGuardSettings()) : null;
+      this.dropGuard.died(victim.getUniqueId(), dropNow);
+      this.removeEndermanGuards(victim.getUniqueId());
+      if (wouldDrop) {
+         if (blockedReason == null) {
+            victim.getWorld().dropItemNaturally(victim.getLocation(), reward);
+            this.dropGuard.dropped(victim.getUniqueId(), rewardedKiller == null ? null : rewardedKiller.getUniqueId(), dropNow);
+         } else {
+            this.reportBlockedDrop(victim, rewardedKiller, blockedReason);
+         }
       }
 
       this.maybeDropBlood(victim.getLocation());
@@ -2311,6 +2516,28 @@ public final class BloodlineManager {
 
    }
 
+   private DropGuard.Settings dropGuardSettings() {
+      FileConfiguration config = this.plugin.getConfig();
+      String base = "drops.anti-farm.";
+      return new DropGuard.Settings(config.getBoolean(base + "enabled", true), config.getBoolean(base + "block-same-ip", true), Math.max(0L, config.getLong(base + "pair-cooldown-minutes", 60L)) * 60000L, Math.max(0, config.getInt(base + "max-per-killer-per-hour", 4)), Math.max(0, config.getInt(base + "max-per-killer-per-day", 15)), Math.max(0, config.getInt(base + "victim-max-deaths-in-window", 2)), Math.max(0L, config.getLong(base + "victim-window-minutes", 30L)) * 60000L, Math.max(0L, config.getLong(base + "victim-min-alive-seconds", 120L)) * 1000L);
+   }
+
+   private static String addressOf(Player player) {
+      InetSocketAddress socket = player.getAddress();
+      return socket != null && socket.getAddress() != null ? socket.getAddress().getHostAddress() : null;
+   }
+
+   private void reportBlockedDrop(Player victim, Player killer, String reason) {
+      FileConfiguration config = this.plugin.getConfig();
+      if (killer != null && config.getBoolean("drops.anti-farm.notify-killer", true)) {
+         killer.sendMessage(Component.text("No potion dropped: " + reason + ".", NamedTextColor.GRAY));
+      }
+
+      if (config.getBoolean("drops.anti-farm.log-blocked", false)) {
+         this.plugin.getLogger().info("Blocked potion drop (" + (killer == null ? "no killer" : killer.getName()) + " -> " + victim.getName() + "): " + reason);
+      }
+   }
+
    public void markDirty(Player player) {
       this.dirtyProfiles.add(player.getUniqueId());
    }
@@ -2326,7 +2553,6 @@ public final class BloodlineManager {
       } else if (this.matchesBloodBlockRecipe(matrix)) {
          return this.plugin.getCustomItems().createBloodBlock();
       } else if (this.plugin.getConfig().getBoolean("crafting.blood-mace.enabled", true) && this.canDropBlood() && this.matchesBloodMaceRecipe(matrix)) {
-         // preview only: the real, numbered mace is made in finalizeBloodMaceCraft when it is taken
          int nextIndex = this.craftedBloodMaces + 1;
          return this.plugin.getCustomItems().createBloodMace(nextIndex, nextIndex, 0);
       } else if (this.plugin.getConfig().getBoolean("crafting.omni-blade.enabled", false) && this.matchesOmniBladeRecipe(matrix)) {
@@ -2558,9 +2784,15 @@ public final class BloodlineManager {
                if (remaining <= 0) {
                   this.raijuCharges.remove(uuid);
                   PlayerProfile profile = this.profile(player);
-                  profile.setCooldown("raiju.electric_charges", now + 300000L);
+                  boolean noCooldowns = this.zeroCooldownPlayers.contains(uuid);
+                  if (noCooldowns) {
+                     profile.clearCooldown("raiju.electric_charges");
+                  } else {
+                     profile.setCooldown("raiju.electric_charges", now + 300000L);
+                  }
+
                   this.markDirty(player);
-                  this.showPopup(player, "Electric Charges cooling down.", NamedTextColor.YELLOW);
+                  this.showPopup(player, noCooldowns ? "Electric Charges finished." : "Electric Charges cooling down.", NamedTextColor.YELLOW);
                   this.pushClientState(player, true);
                } else {
                   this.raijuCharges.put(uuid, new RaijuChargeState(remaining, now + 1000L));
@@ -2587,9 +2819,8 @@ public final class BloodlineManager {
          LivingEntity target = var10000;
          OtziFreezeState state = (OtziFreezeState)entry.getValue();
          if (target != null && target.isValid() && state.endsAt() > now) {
-            target.addPotionEffect(new PotionEffect(ServerCompat.effect("SLOWNESS", "SLOW"), 40, 10, true, true, true));
-            target.addPotionEffect(new PotionEffect(ServerCompat.effect("MINING_FATIGUE", "SLOW_DIGGING"), 40, 10, true, true, true));
-            target.teleport(state.location());
+            target.addPotionEffect(new PotionEffect(ServerCompat.effect("SLOWNESS", "SLOW"), 40, this.plugin.getConfig().getInt("bloodlines.otzi.freeze.slowness-amplifier", 4), true, true, true));
+            target.setFreezeTicks(target.getMaxFreezeTicks());
          } else {
             this.otziFrozenPlayers.remove(entry.getKey());
          }
@@ -2599,7 +2830,7 @@ public final class BloodlineManager {
          OtziSlipperyFieldState state = (OtziSlipperyFieldState)entry.getValue();
          if (state.endsAt() > now && state.center().getWorld() != null) {
             for(Entity entity : state.center().getWorld().getNearbyEntities(state.center(), state.radius(), (double)3.0F, state.radius())) {
-               if (entity instanceof LivingEntity || entity instanceof Vehicle) {
+               if (!entity.getUniqueId().equals(entry.getKey()) && (entity instanceof LivingEntity || entity instanceof Vehicle)) {
                   Vector velocity = entity.getVelocity();
                   if (entity.isOnGround() || entity instanceof Vehicle) {
                      entity.setVelocity(new Vector(velocity.getX() * 1.28, velocity.getY(), velocity.getZ() * 1.28));
@@ -2707,7 +2938,6 @@ public final class BloodlineManager {
                if ((active == BloodlineType.EARTHIAN || active == BloodlineType.UNIVERSAL) && now - (Long)this.stillSince.getOrDefault(player.getUniqueId(), now) >= this.earthianRegenDelayMillis(profile)) {
                   player.addPotionEffect(new PotionEffect(ServerCompat.effect("REGENERATION"), 40, 0, true, false, true));
                } else if (active != BloodlineType.EARTHIAN && active != BloodlineType.UNIVERSAL && active != BloodlineType.VERDANT) {
-                  // Verdant has its own daylight regeneration (VerdantAbilities.applyPassive) and removes it itself
                   PassiveEffects.remove(player, ServerCompat.effect("REGENERATION"));
                }
 
@@ -2743,6 +2973,12 @@ public final class BloodlineManager {
                      this.aquaCurses.remove(player.getUniqueId());
                      player.setRemainingAir(player.getMaximumAir());
                   }
+               }
+
+               if (profile.spartanFlamingHandsUntil() > now) {
+                  Location hands = player.getEyeLocation().add(player.getEyeLocation().getDirection().multiply(0.6)).subtract((double)0.0F, 0.5, (double)0.0F);
+                  ServerCompat.spawnParticle(player.getWorld(), "FLAME", hands, 6, 0.15, 0.15, 0.15, 0.01);
+                  player.sendActionBar(Component.text("Flaming Hands: " + ((profile.spartanFlamingHandsUntil() - now) / 1000L + 1L) + "s left - your hits set targets on fire", NamedTextColor.GOLD));
                }
 
                if (profile.spartanFlamingHandsUntil() > 0L && profile.spartanFlamingHandsUntil() <= now) {
@@ -3096,7 +3332,7 @@ public final class BloodlineManager {
    }
 
    public boolean isEnemyTarget(Player player, Entity entity) {
-      if (entity instanceof LivingEntity && entity != player) {
+      if (entity instanceof LivingEntity && entity != player && !player.getUniqueId().equals(this.endermanGuards.get(entity.getUniqueId()))) {
          boolean var10000;
          if (entity instanceof Tameable) {
             Tameable tameable = (Tameable)entity;
@@ -3298,8 +3534,6 @@ public final class BloodlineManager {
 
    }
 
-   // Runs on the main thread: profiles are only read here (never touched from another thread), and only the
-   // file write is moved off-thread. Unloaded players were already saved when they quit.
    private void flushDirtyProfiles(boolean sync) {
       for(UUID uuid : Set.copyOf(this.dirtyProfiles)) {
          this.dirtyProfiles.remove(uuid);
@@ -3693,22 +3927,58 @@ public final class BloodlineManager {
    }
 
    private Location findSafeBlinkDestination(Player player, double maxDistance) {
-      Vector direction = player.getEyeLocation().getDirection().normalize();
-      Location base = player.getLocation().clone();
-      Location best = null;
+      Location eye = player.getEyeLocation();
+      Vector direction = eye.getDirection().normalize();
+      RayTraceResult hit = player.getWorld().rayTraceBlocks(eye, direction, maxDistance, FluidCollisionMode.NEVER, true);
+      double reach = hit == null ? maxDistance : Math.max((double)0.0F, hit.getHitPosition().distance(eye.toVector()) - 0.2);
 
-      for(double distance = (double)0.75F; distance <= maxDistance; distance += (double)0.5F) {
-         Location candidate = base.clone().add(direction.clone().multiply(distance));
-         candidate.setYaw(base.getYaw());
-         candidate.setPitch(base.getPitch());
-         if (!this.isSafeBlinkLocation(candidate)) {
-            break;
+      for(double distance = reach; distance >= (double)0.75F; distance -= (double)0.25F) {
+         Location landing = this.findBlinkLanding(eye.clone().add(direction.clone().multiply(distance)));
+         if (landing != null) {
+            landing.setYaw(player.getLocation().getYaw());
+            landing.setPitch(player.getLocation().getPitch());
+            return landing;
          }
-
-         best = candidate;
       }
 
-      return best;
+      return null;
+   }
+
+   private Location findBlinkLanding(Location spot) {
+      World world = spot.getWorld();
+      if (world == null) {
+         return null;
+      } else {
+         int x = spot.getBlockX();
+         int z = spot.getBlockZ();
+         int y = spot.getBlockY();
+
+         for(int drop = 0; drop <= 8; ++drop) {
+            if (y < world.getMinHeight() || y + 1 >= world.getMaxHeight()) {
+               return null;
+            }
+
+            Block feet = world.getBlockAt(x, y, z);
+            Block head = world.getBlockAt(x, y + 1, z);
+            if (!this.hasBlinkRoom(feet) || !this.hasBlinkRoom(head)) {
+               return null;
+            }
+
+            Material below = world.getBlockAt(x, y - 1, z).getType();
+            if (below.isSolid()) {
+               return below != Material.MAGMA_BLOCK && below != Material.CACTUS ? new Location(world, (double)x + (double)0.5F, (double)y, (double)z + (double)0.5F) : null;
+            }
+
+            --y;
+         }
+
+         return null;
+      }
+   }
+
+   private boolean hasBlinkRoom(Block block) {
+      Material type = block.getType();
+      return block.isPassable() && type != Material.LAVA && type != Material.FIRE && type != Material.SOUL_FIRE;
    }
 
    private boolean isSafeBlinkLocation(Location location) {
@@ -3776,7 +4046,6 @@ public final class BloodlineManager {
       List<TemporaryWaterBlock> changed = new ArrayList();
       World world = center.getWorld();
       if (world == null || world.getEnvironment() == World.Environment.NETHER) {
-         // water evaporates in the Nether, so don't place any there
          return changed;
       } else {
          int blockRadius = Math.max(1, (int)Math.floor(radius));
@@ -3806,7 +4075,6 @@ public final class BloodlineManager {
          this.temporarySurgeWater.remove(BloodlineManager.BlockKey.of(changed.location()));
          Block block = changed.location().getBlock();
          if (block.getType() == Material.WATER) {
-            // apply physics so any neighbouring flowing water updates and drains too
             block.setBlockData(changed.originalData(), true);
          }
       }
@@ -3814,7 +4082,6 @@ public final class BloodlineManager {
       this.sweepSurgeWater(surge);
    }
 
-   /** Water blocks that exist around a location before a surge starts, so cleanup never touches them. */
    private Set<BlockKey> snapshotWater(Location center, int radius) {
       Set<BlockKey> existing = new HashSet<BlockKey>();
       World world = center.getWorld();
@@ -3838,7 +4105,6 @@ public final class BloodlineManager {
       return existing;
    }
 
-   /** Removes any water around the surge that wasn't there before it started (spread / extra sources). */
    private void sweepSurgeWater(TidalSurgeState surge) {
       Location center = surge.center();
       World world = center == null ? null : center.getWorld();
@@ -4103,18 +4369,15 @@ public final class BloodlineManager {
       return this.shrieker;
    }
 
-   /** Effects a bloodline makes its owner immune to (Verdant: Poison, Shrieker: Darkness). */
    public boolean blocksPotionEffect(Player player, PotionEffectType type) {
       BloodlineType active = this.profile(player).activeBloodline();
       return active == BloodlineType.VERDANT && this.verdant.blocksEffect(player, type) || active == BloodlineType.SHRIEKER && this.shrieker.blocksEffect(player, type);
    }
 
-   /** client-mod.effects: send effect messages to players with the client mod instead of vanilla particles. */
    boolean fxEnabled() {
       return this.plugin.getConfig().getBoolean("client-mod.effects", true);
    }
 
-   /** Ability effects for players with the client mod (falls back to vanilla particles for everyone else). */
    public FxService fx() {
       return this.fxService;
    }

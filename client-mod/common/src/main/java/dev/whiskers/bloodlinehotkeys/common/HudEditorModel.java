@@ -1,12 +1,6 @@
 package dev.whiskers.bloodlinehotkeys.common;
 
-/**
- * Everything the HUD editor does that doesn't depend on the Minecraft version: which box is selected,
- * dragging and resizing, the X/Y/size fields, and drawing the preview. The screen classes only forward
- * mouse and keyboard events here and place the text fields and buttons.
- */
 public final class HudEditorModel {
-   /** Where the three text fields and the buttons go (shared so every version lines up the same). */
    public static final int WIDGET_PANEL_X = 16;
    public static final int WIDGET_PANEL_Y = 34;
    private final ClientSession session;
@@ -52,7 +46,6 @@ public final class HudEditorModel {
       return this.selectedSlot < 0 ? "Width" : "Size";
    }
 
-   /** The text for the X, Y and size/width fields for the selected element. */
    public String[] fieldValues() {
       if (this.selectedSlot < 0) {
          BarBounds bounds = this.currentBar();
@@ -63,7 +56,6 @@ public final class HudEditorModel {
       }
    }
 
-   /** Applies what was typed in the X, Y and size/width fields to the selected element. */
    public void applyFields(String xText, String yText, String sizeText) {
       if (this.selectedSlot < 0) {
          BarBounds current = this.currentBar();
@@ -103,7 +95,6 @@ public final class HudEditorModel {
       this.layout.save();
    }
 
-   /** @return true if the click hit the status bar or an ability box (the fields then need refreshing) */
    public boolean mouseClicked(double mouseX, double mouseY, int button) {
       if (button != 0) {
          return false;
@@ -146,7 +137,6 @@ public final class HudEditorModel {
       return false;
    }
 
-   /** @return true if an element was being moved or resized (the fields then need refreshing) */
    public boolean mouseDragged(double mouseX, double mouseY, int button) {
       if (button != 0 || !this.dragging && !this.resizing) {
          return false;
@@ -177,7 +167,6 @@ public final class HudEditorModel {
       return true;
    }
 
-   /** @return true if a drag or resize just ended (the layout is saved) */
    public boolean mouseReleased(int button) {
       if (button == 0 && (this.dragging || this.resizing)) {
          this.dragging = false;
@@ -199,7 +188,6 @@ public final class HudEditorModel {
       return this.geometry.resolveSlotBounds(count, this.width, this.height)[index];
    }
 
-   /** Saves a pixel position for the current window as a window-size independent fraction. */
    private void storeBar(int x, int y, int barWidth) {
       StatusBarLayout bar = this.layout.statusBar();
       bar.customized = true;
@@ -218,7 +206,6 @@ public final class HudEditorModel {
       slot.ny = Util.normalizedPos(y, this.height, size);
    }
 
-   /** Draws the preview (status bar and ability boxes with outlines) and the side panel's text. */
    public void render(Gfx g, String title) {
       SlotView[] slots = this.session.visibleSlots();
       SlotBounds[] bounds = this.geometry.resolveSlotBounds(slots.length, this.width, this.height);

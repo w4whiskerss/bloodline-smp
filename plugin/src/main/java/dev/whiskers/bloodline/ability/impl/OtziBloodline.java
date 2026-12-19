@@ -30,7 +30,7 @@ public final class OtziBloodline extends AbstractBloodline {
          this.profile(player).clearCooldown("otzi.freeze");
          this.manager().showPopup(player, "No target in sight.", NamedTextColor.RED);
       } else {
-         this.activated(player, "Freeze");
+         this.activated(player, "Freeze: target slowed and frostbitten");
       }
    }
 
@@ -52,11 +52,11 @@ public final class OtziBloodline extends AbstractBloodline {
          this.cooldown(player, "otzi.slippery_field");
       } else {
          this.manager().startOtziSlipperyField(player);
-         this.activated(player, "Slippery Field");
+         this.activated(player, "Slippery Field: others slide on the ice, you do not");
       }
    }
 
    public List<Component> describePassives(Player player) {
-      return List.of(Component.text("Primary: Freeze a target for 5 seconds", NamedTextColor.GRAY), Component.text("Secondary: Freezing effect in a 10 block radius", NamedTextColor.GRAY), Component.text("Special: Slippery field for 30 seconds", NamedTextColor.GRAY));
+      return List.of(Component.text("Primary: Freeze - heavily slow and frostbite the target you look at for 5 seconds", NamedTextColor.GRAY), Component.text("Secondary: Freezing effect in a 10 block radius", NamedTextColor.GRAY), Component.text("Special: Slippery Field - icy ground that sends everyone but you sliding for 30 seconds", NamedTextColor.GRAY));
    }
 }

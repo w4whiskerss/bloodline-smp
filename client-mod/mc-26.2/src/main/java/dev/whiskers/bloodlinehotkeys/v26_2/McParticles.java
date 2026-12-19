@@ -12,7 +12,6 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 
-/** Spawns the mod's effect particles in the client world (Minecraft 26.2). */
 final class McParticles implements ParticleSink {
    private final Map<String, ParticleOptions> cache = new HashMap<String, ParticleOptions>();
 
@@ -26,7 +25,6 @@ final class McParticles implements ParticleSink {
       }
    }
 
-   /** The first listed particle that exists and needs no extra data. */
    private ParticleOptions resolve(String names) {
       if (!this.cache.containsKey(names)) {
          ParticleOptions found = null;

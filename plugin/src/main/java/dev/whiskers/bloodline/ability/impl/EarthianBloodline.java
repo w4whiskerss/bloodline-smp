@@ -83,7 +83,7 @@ public final class EarthianBloodline extends AbstractBloodline {
       } else {
          this.manager().startEarthianWorldbreaker(player);
          this.manager().fx().playVanillaOnly(player.getLocation(), () -> ServerCompat.spawnParticle(player.getWorld(), "BLOCK|BLOCK_CRACK", player.getLocation().add((double)0.0F, 0.1, (double)0.0F), 85, 1.2, 0.35, 1.2, player.getLocation().getBlock().getBlockData()));
-         player.getWorld().playSound(player.getLocation(), ServerCompat.sound("ENTITY_WARDEN_SONIC_BOOM", "ENTITY_GENERIC_EXPLODE"), SoundCategory.PLAYERS, 0.9F, 0.65F);
+         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.PLAYERS, 0.9F, 0.65F);
          this.activated(player, "Ability Activated");
       }
    }

@@ -12,11 +12,6 @@ import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Registers the mod's own particle sprites ("bloodlinesmp:*") so effects can use them. Each one behaves like an end rod
- * (drifts, animates through its frames over its lifetime) but is drawn with our texture. If anything here fails the
- * effects simply fall back to their vanilla particles.
- */
 final class McParticleTypes {
    private static final Logger LOGGER = LoggerFactory.getLogger(McParticleTypes.class);
    private static final String[] FABRIC_REGISTRIES = new String[]{"net.fabricmc.fabric.api.client.particle.v1.ParticleProviderRegistry", "net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry"};

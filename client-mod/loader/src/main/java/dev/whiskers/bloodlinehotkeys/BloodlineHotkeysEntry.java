@@ -3,7 +3,6 @@ package dev.whiskers.bloodlinehotkeys;
 import java.util.logging.Level;
 import net.fabricmc.api.ClientModInitializer;
 
-/** The mod's client entrypoint. Picks the bridge for the running Minecraft version and starts it. */
 public final class BloodlineHotkeysEntry implements ClientModInitializer {
    @Override
    public void onInitializeClient() {

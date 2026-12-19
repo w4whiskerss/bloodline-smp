@@ -12,12 +12,7 @@ import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
 
-/**
- * Ability effects for players who have the client mod. Players whose client says it draws its own effects (FX_CAPS)
- * get a small "play effect X here" message; everyone else keeps getting the normal vanilla particles.
- */
 public final class FxService {
-   /** Players within this many blocks of an effect receive it. */
    private static final double RANGE = 48.0;
    private final BloodlineManager manager;
    private final Set<UUID> fxPlayers = ConcurrentHashMap.newKeySet();
@@ -26,7 +21,6 @@ public final class FxService {
       this.manager = manager;
    }
 
-   /** Called when a client reports whether it draws its own effects. */
    public void setCapability(Player player, boolean enabled) {
       if (enabled) {
          this.fxPlayers.add(player.getUniqueId());
@@ -43,16 +37,6 @@ public final class FxService {
       return player != null && this.fxPlayers.contains(player.getUniqueId());
    }
 
-   /**
-    * Plays an effect for everyone nearby.
-    *
-    * @param id        effect id, for example {@code raiju_dash} (must exist in the client mod)
-    * @param at        where it plays
-    * @param direction which way it points (dashes, beams); may be null
-    * @param scale     size multiplier, 1 = normal
-    * @param vanilla   spawns the vanilla particles for this effect. It only reaches players who can't draw the effect
-    *                  themselves; it may be null if there is nothing to fall back to.
-    */
    public void play(String id, Location at, Vector direction, double scale, Runnable vanilla) {
       World world = at == null ? null : at.getWorld();
       List<Player> modViewers = null;
@@ -74,7 +58,6 @@ public final class FxService {
       }
 
       if (modViewers == null) {
-         // nobody nearby has the mod: behave exactly like before
          if (vanilla != null) {
             vanilla.run();
          }
@@ -94,10 +77,6 @@ public final class FxService {
       }
    }
 
-   /**
-    * For particles that belong to an effect that is already played another way: shows them only to players who
-    * can't draw effects themselves.
-    */
    public void playVanillaOnly(Location at, Runnable vanilla) {
       this.play(null, at, null, 1.0, vanilla);
    }

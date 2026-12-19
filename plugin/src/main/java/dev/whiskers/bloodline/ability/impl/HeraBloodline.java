@@ -60,6 +60,7 @@ public final class HeraBloodline extends AbstractBloodline {
          Vector velocity = player.getEyeLocation().getDirection().normalize().multiply(this.plugin.getConfig().getDouble("bloodlines.hera.dash.strength", 2.2));
          velocity.setY(Math.max(0.12, velocity.getY() * 0.2));
          player.setVelocity(velocity);
+         this.manager().startDashSweep(player, "hera.dash", 14, "CLOUD");
          this.manager().fx().play("hera_dash", player.getLocation(), player.getEyeLocation().getDirection(), 1.0, () -> ServerCompat.spawnParticle(player.getWorld(), "CLOUD", player.getLocation().add((double)0.0F, (double)1.0F, (double)0.0F), 35, 0.45, 0.45, 0.45, 0.08));
          player.getWorld().playSound(player.getLocation(), Sound.ENTITY_PHANTOM_FLAP, SoundCategory.PLAYERS, 0.9F, 1.35F);
          this.activated(player, "Dash");
@@ -75,9 +76,9 @@ public final class HeraBloodline extends AbstractBloodline {
          this.cooldown(player, "hera.control");
       } else if (!this.manager().startHeraControl(player)) {
          this.profile(player).clearCooldown("hera.control");
-         this.manager().showPopup(player, "No player in sight.", NamedTextColor.RED);
+         this.manager().showPopup(player, "No target in sight.", NamedTextColor.RED);
       } else {
-         this.activated(player, "Wind Control");
+         this.activated(player, "Wind Control: your target moves where you look");
       }
    }
 
@@ -95,6 +96,6 @@ public final class HeraBloodline extends AbstractBloodline {
    }
 
    public List<Component> describePassives(Player player) {
-      return List.of(Component.text("Passive: Double jump", NamedTextColor.GRAY), Component.text("Passive: Ignore up to 10 blocks of fall damage", NamedTextColor.GRAY), Component.text("Primary: Updraft", NamedTextColor.GRAY), Component.text("Secondary: Fly for 30 seconds", NamedTextColor.GRAY), Component.text("Special: Dash", NamedTextColor.GRAY), Component.text("Level 4: Control player", NamedTextColor.GRAY), Component.text("Level 5: Pull and fatigue", NamedTextColor.GRAY));
+      return List.of(Component.text("Passive: Double jump", NamedTextColor.GRAY), Component.text("Passive: Ignore up to 10 blocks of fall damage", NamedTextColor.GRAY), Component.text("Primary: Updraft", NamedTextColor.GRAY), Component.text("Secondary: Fly for 30 seconds", NamedTextColor.GRAY), Component.text("Special: Dash - damages whoever you dash through", NamedTextColor.GRAY), Component.text("Level 4: Wind Control - steer the player or mob you look at by aiming", NamedTextColor.GRAY), Component.text("Level 5: Pull and fatigue", NamedTextColor.GRAY));
    }
 }

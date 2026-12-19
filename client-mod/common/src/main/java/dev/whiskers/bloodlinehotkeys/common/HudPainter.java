@@ -1,6 +1,5 @@
 package dev.whiskers.bloodlinehotkeys.common;
 
-/** Draws the ability HUD. All the drawing rules live here, so every Minecraft version looks the same. */
 public final class HudPainter {
    private final ClientSession session;
    private final HudLayoutConfig layout;
@@ -14,13 +13,11 @@ public final class HudPainter {
       this.keys = keys;
    }
 
-   /** The text on the status bar, for example "Hera Lv.5". */
    public String title() {
       HudState hud = this.session.hud;
       return hud.omniHeld ? "OmniBlade Override" : hud.bloodlineName + " Lv." + hud.level;
    }
 
-   /** Draws the whole HUD. Does nothing until the server has confirmed the handshake. */
    public void render(Gfx g, int width, int height) {
       if (this.session.hotkeyHandshakeActive) {
          HudState hud = this.session.hud;
@@ -54,7 +51,6 @@ public final class HudPainter {
                barY = statusBar.y() - 11;
                labelY = barY - 10;
             } else {
-               // not enough room above the status bar (small window): put the timer under the ability row instead
                barY = Math.max(0, Math.min(hudBounds.bottom() + (hud.omniHeld ? 16 : 4), height - 20));
                labelY = barY + 10;
             }

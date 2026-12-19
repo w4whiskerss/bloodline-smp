@@ -12,10 +12,6 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.stream.Collectors;
 
-/**
- * Built-in PlaceholderAPI expansion (identifier: %bloodline_...%).
- * Registered by {@link PlaceholderHook} only when PlaceholderAPI is installed.
- */
 public final class BloodlineExpansion extends PlaceholderExpansion {
 
     private final BloodlinePlugin plugin;

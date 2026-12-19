@@ -21,10 +21,21 @@ dependencies {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.release = 16
+    options.release = 17
     options.encoding = 'UTF-8'
 }
 
 jar {
     archiveBaseName = 'BloodLine Server'
 }
+
+tasks.register('checkDropGuard', JavaExec) {
+    group = 'verification'
+    description = 'Tests the kill-farming rules (no server needed).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'DropGuardCheck'
+}
+
+tasks.named('test') { enabled = false }
+
+tasks.named('check') { dependsOn 'checkDropGuard' }

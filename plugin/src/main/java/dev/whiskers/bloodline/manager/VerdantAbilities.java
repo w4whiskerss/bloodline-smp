@@ -20,10 +20,6 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 
-/**
- * Verdant: nature. Heals itself, poisons enemies and outlasts people. It has no ally mechanics (the plugin has no
- * concept of allies), so everything here is either about the caster or about enemies.
- */
 public final class VerdantAbilities implements ExtraBloodlineHud {
    private static final String[] KEYS = new String[]{"verdant.bloom", "verdant.thorn_lash", "verdant.spore_cloud", "verdant.thornguard", "verdant.grove"};
    private static final String[] NAMES = new String[]{"Bloom", "Thorn Lash", "Spore Cloud", "Thornguard", "Verdant Grove"};
@@ -39,8 +35,6 @@ public final class VerdantAbilities implements ExtraBloodlineHud {
       this.plugin = plugin;
       this.manager = manager;
    }
-
-   // ---------------------------------------------------------------- HUD tables
 
    public String key(int slot) {
       return slot >= 0 && slot < KEYS.length ? KEYS[slot] : null;
@@ -62,12 +56,10 @@ public final class VerdantAbilities implements ExtraBloodlineHud {
       return (this.groveSeconds(this.level(player))) * 1000L;
    }
 
-   /** The shortest cooldown an ability can be reduced to (used both when starting a cooldown and for the HUD overlay). */
    public static long minSeconds(int slot) {
       return MIN_COOLDOWN_SECONDS[slot];
    }
 
-   /** Total cooldown of an ability at the given level, for the HUD cooldown overlay. */
    long cooldownMillis(String key, int level) {
       for (int slot = 0; slot < KEYS.length; ++slot) {
          if (KEYS[slot].equals(key)) {
@@ -79,8 +71,6 @@ public final class VerdantAbilities implements ExtraBloodlineHud {
 
       return 0L;
    }
-
-   // ---------------------------------------------------------------- config helpers
 
    private double cfg(String path, double fallback) {
       return this.plugin.getConfig().getDouble("bloodlines.verdant." + path, fallback);
@@ -102,9 +92,6 @@ public final class VerdantAbilities implements ExtraBloodlineHud {
       player.setHealth(Math.min(player.getMaxHealth(), player.getHealth() + amount));
    }
 
-   // ---------------------------------------------------------------- passive
-
-   /** Runs once a second while Verdant is the active bloodline. */
    public void applyPassive(Player player) {
       player.removePotionEffect(PotionEffectType.POISON);
       if (this.isInDaylight(player)) {
@@ -123,12 +110,10 @@ public final class VerdantAbilities implements ExtraBloodlineHud {
       return world.getEnvironment() == World.Environment.NORMAL && world.getTime() < 12000L && !world.hasStorm() && player.getLocation().getBlock().getLightFromSky() >= 14;
    }
 
-   /** Poison immunity: stops the effect being applied at all. */
    public boolean blocksEffect(Player player, PotionEffectType type) {
       return type != null && type.equals(PotionEffectType.POISON);
    }
 
-   /** Verdant takes extra fire damage. */
    public void modifyIncomingDamage(Player player, double originalDamage, EntityDamageEvent event) {
       DamageCause cause = event.getCause();
       if (cause == DamageCause.FIRE || cause == DamageCause.FIRE_TICK || cause == DamageCause.LAVA || cause == DamageCause.HOT_FLOOR) {
@@ -136,9 +121,6 @@ public final class VerdantAbilities implements ExtraBloodlineHud {
       }
    }
 
-   // ---------------------------------------------------------------- abilities
-
-   /** Primary: heals the caster. */
    public void bloom(Player player) {
       int level = this.level(player);
       this.heal(player, this.cfg("bloom.heal", 8.0) + (double)(level - 1) * this.cfg("bloom.heal-per-level", 1.0));
@@ -148,7 +130,6 @@ public final class VerdantAbilities implements ExtraBloodlineHud {
       player.getWorld().playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, SoundCategory.PLAYERS, 1.0F, 1.5F);
    }
 
-   /** Secondary: vine whip on the enemy in sight. @return false if there is nobody to hit */
    public boolean thornLash(Player player) {
       LivingEntity target = this.manager.findLivingTarget(player, this.cfg("thorn-lash.range", 14.0), 1.25);
       if (target == null) {
@@ -167,7 +148,6 @@ public final class VerdantAbilities implements ExtraBloodlineHud {
       }
    }
 
-   /** Special: a poison cloud on the spot. Enemies inside are poisoned and weakened, the caster regenerates. */
    public void sporeCloud(Player player) {
       int level = this.level(player);
       Location center = player.getLocation().clone();
@@ -188,7 +168,6 @@ public final class VerdantAbilities implements ExtraBloodlineHud {
       });
    }
 
-   /** Fourth: for a few seconds melee attackers are hurt and poisoned, and the caster resists damage. */
    public void thornguard(Player player) {
       int seconds = (int)this.cfg("thornguard.duration-seconds", 10.0);
       this.thornguardUntil.put(player.getUniqueId(), System.currentTimeMillis() + (long)seconds * 1000L);
@@ -197,7 +176,6 @@ public final class VerdantAbilities implements ExtraBloodlineHud {
       player.getWorld().playSound(player.getLocation(), Sound.BLOCK_GRASS_BREAK, SoundCategory.PLAYERS, 1.0F, 0.7F);
    }
 
-   /** Called when a player takes damage from another entity: Thornguard hurts melee attackers. */
    public void onHit(Player victim, EntityDamageByEntityEvent event) {
       Long until = this.thornguardUntil.get(victim.getUniqueId());
       if (until != null && until > System.currentTimeMillis() && !this.reflecting && event.getDamager() instanceof LivingEntity && !event.getDamager().equals(victim)) {
@@ -213,7 +191,6 @@ public final class VerdantAbilities implements ExtraBloodlineHud {
       }
    }
 
-   /** Fifth: a grove around the spot that heals the caster and poisons and slows everyone else. */
    public void grove(Player player) {
       int level = this.level(player);
       Location center = player.getLocation().clone();
@@ -237,14 +214,11 @@ public final class VerdantAbilities implements ExtraBloodlineHud {
       });
    }
 
-   // ---------------------------------------------------------------- housekeeping
-
    public void forget(UUID uuid) {
       this.thornguardUntil.remove(uuid);
       this.groveUntil.remove(uuid);
    }
 
-   /** Runs {@code action} now and then once a second, {@code seconds} times in total. */
    private void repeat(int seconds, java.util.function.IntConsumer action) {
       new BukkitRunnable() {
          private int tick;
@@ -260,7 +234,6 @@ public final class VerdantAbilities implements ExtraBloodlineHud {
       }.runTaskTimer(this.plugin, 0L, 20L);
    }
 
-   /** Used by the damage listener to tell whether an entity is protected by Thornguard (for tests and the HUD). */
    boolean isThornguarded(Entity entity) {
       Long until = this.thornguardUntil.get(entity.getUniqueId());
       return until != null && until > System.currentTimeMillis();

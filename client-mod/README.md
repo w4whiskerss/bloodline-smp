@@ -15,6 +15,15 @@ build.gradle   Root build: builds every version, then merges them into one jar (
 tools/         MergeUniversal.java (the jar merger) and MergeCheck.java (its tests)
 mc-26.2/       Minecraft 26.2     (Fabric, no remapping, Java 25)         classes in dev.whiskers.bloodlinehotkeys.v26_2
 mc-1.21.11/    Minecraft 1.21.11  (Fabric, Mojang mappings, Java 21)      classes in dev.whiskers.bloodlinehotkeys.v1_21_11
+mc-1.18.2/     Minecraft 1.17-1.18.x (Fabric, Yarn 1.18.2, Java 16 output) classes in dev.whiskers.bloodlinehotkeys.v1_18_2
+mc-1.19.2/     Minecraft 1.19.1-1.19.2 (Fabric, Yarn 1.19.2, Java 17)      classes in dev.whiskers.bloodlinehotkeys.v1_19_2
+mc-1.19.4/     Minecraft 1.19.3-1.19.4 (Fabric, Yarn 1.19.4, Java 17)      classes in dev.whiskers.bloodlinehotkeys.v1_19_4
+mc-1.20.1/     Minecraft 1.20-1.20.4   (Fabric, Yarn 1.20.1, Java 17)      classes in dev.whiskers.bloodlinehotkeys.v1_20_1
+mc-1.20.6/     Minecraft 1.20.5-1.20.6 (Fabric, Yarn 1.20.6, Java 21)      classes in dev.whiskers.bloodlinehotkeys.v1_20_6
+mc-1.21.1/     Minecraft 1.21-1.21.1   (Fabric, Yarn 1.21.1, Java 21)      classes in dev.whiskers.bloodlinehotkeys.v1_21_1
+mc-1.21.5/     Minecraft 1.21.2-1.21.5 (Fabric, Yarn 1.21.5, Java 21)      classes in dev.whiskers.bloodlinehotkeys.v1_21_5
+mc-1.21.8/     Minecraft 1.21.6-1.21.8 (Fabric, Yarn 1.21.8, Java 21)      classes in dev.whiskers.bloodlinehotkeys.v1_21_8
+mc-1.21.10/    Minecraft 1.21.9-1.21.10 (Fabric, Yarn 1.21.10, Java 21)     classes in dev.whiskers.bloodlinehotkeys.v1_21_10
 mc-1.16.5/     Minecraft 1.16.5   (Fabric, Yarn mappings, Java 8 output)  classes in dev.whiskers.bloodlinehotkeys.v1_16_5
 ```
 
@@ -43,8 +52,8 @@ The only things it needs from a version are the small `Gfx` and `KeyLabels` inte
 ## Building
 
 ```
-gradle universalJar         # builds all three, then merges ONE jar: build/universal/bloodline-hotkeys-<version>-universal.jar
-gradle buildAll             # all three, one jar each (mc-*/build/libs)
+gradle universalJar         # builds every version, then merges ONE jar: build/universal/bloodline-hotkeys-<version>-universal.jar
+gradle buildAll             # every version, one jar each (mc-*/build/libs)
 gradle build                # everything above plus the merger tests
 gradle -p mc-26.2 build     # one version on its own
 gradle check                # all tests: shared code (checkShared), version detection (checkLoader, checkLoaderUnsupported), jar merger (checkMerge)
@@ -57,7 +66,7 @@ Requirements: Gradle 9.x and JDK 25 (JDK 21 is enough for `-p mc-1.21.11` / `-p 
 
 ## One jar for every version
 
-`gradle universalJar` merges the three builds into a single jar. How it works:
+`gradle universalJar` merges the builds into a single jar. How it works:
 
 1. The shared code (`common` + `loader`) is taken once, from the 1.16.5 build, because that one is Java 8 bytecode and so loads on every Java.
 2. From the other builds only their own package (`v1_21_11`, `v26_2`) is copied in. Each version's classes already live in their own package, so nothing collides.
@@ -73,10 +82,23 @@ Mod Menu: there is exactly one `modmenu` entrypoint, `BloodlineModMenuEntry`. A 
 2. Add one line to `BRIDGES` in `common/.../BridgeSelector.java` (id, first version, first version it does *not* cover, label) and a test line in `common/tests/Check.java`.
 3. Add the folder to `includeBuild` in `settings.gradle` and to `bridges` in `build.gradle` (the base, oldest-Java build stays first), and its Minecraft range to `universal/fabric.mod.json`.
 
+## Checking the Minecraft calls against the real mappings
+
+`python3 tools/yarn_audit.py` downloads the Yarn mappings from GitHub and checks, for every version-specific bridge, that each Minecraft method or field it uses exists at the version it is compiled against and keeps the same underlying name and descriptor across the whole range it claims to support. It caught the problems below, so run it after adding or widening a bridge. It does not cover Fabric API calls or the two Mojang-mapped modules (1.21.11, 26.2).
+
+Things it found that a plain compile would not:
+- Yarn calls a screen's close method `onClose()` up to 1.17 and `close()` from 1.18. Our screens had `onClose()` without `@Override`, which compiles on every version but is never called on 1.18 and up, so Esc closed everything and the HUD editor never saved. The bridges from 1.18.2 up now use `close()` and every overriding method has `@Override`, so a wrong name becomes a compile error.
+- 1.19 removed `ResourceManager.containsResource` (use `getResource(id).isPresent()`), 1.19.4 renamed `GameRenderer.getPositionTexShader` to `getPositionTexProgram`, and 1.21.5 renamed `Registry.getOrEmpty` to `getOptionalValue` and `WorldAccess.addParticle` to `addParticleClient`. These renames are compile-time only; the underlying methods are the same on every version in a range.
+
 ## Differences between versions
 
 - 26.2 also shows a hint on the Controls screen when a bloodline key conflicts with another key.
-- 1.21.11 and 1.16.5 don't have that hint.
+- 1.21.11, 1.17-1.18.x and 1.16.5 don't have that hint.
+- 1.17-1.18.x is compiled against 1.18.2 only, so test it on 1.17.1 as well; it stops at 1.19 because chat commands changed there.
+- 1.19.1-1.19.2, 1.19.3-1.19.4 and 1.20-1.20.4 are each compiled against one version (1.19.2, 1.19.4, 1.20.1), so test both ends of each range. 1.19.0 is not supported (1.19.1 changed chat commands again). 1.20.5 and 1.20.6 have their own bridge because networking was rewritten there (CustomPayload).
+- 1.20.5-1.20.6, 1.21-1.21.1, 1.21.2-1.21.5 and 1.21.6-1.21.8 are each compiled against one version (1.20.6, 1.21.1, 1.21.5, 1.21.8): test both ends of each range. What changes between them: 1.20.5 networking (CustomPayload), 1.21 `Identifier.of`, 1.21.2 `drawTexture` takes a render-layer function, 1.21.6 it takes a render pipeline and text colours need an alpha.
+- 1.21.9-1.21.10 is compiled against 1.21.10 and covers the reworked input events (Click, KeyInput, CharInput), key binding categories and `HudElementRegistry`. 1.21.11 keeps its own Mojang-mapped module. The Yarn audit suggests the 1.21.10 bridge would also run on 1.21.11, so `mc-1.21.11` could eventually be dropped; that has not been tested.
+- Between 1.19.4 and 1.20 the HUD and screens moved from MatrixStack to DrawContext; the 1.20 bridge draws its own dim screen background because Screen.renderBackground changed signature in 1.20.2.
 - The 1.16.5 Mod Menu button now uses the `com.terraformersmc.modmenu` package like the other versions. Mod Menu 1.14.x for 1.16.x used the old `io.github.prospector.modmenu` package; with that old Mod Menu installed the game would fail to start, so test the 1.16.5 jar with the Mod Menu version you actually use.
 
 Nothing here has been built against Minecraft yet. The shared code, the entrypoints and the jar merger compile and pass `gradle check`-equivalent runs, but the Gradle wiring itself has not been run.

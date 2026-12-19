@@ -31,7 +31,6 @@ public final class PlayerDataManager {
 
    }
 
-   /** The profile if it is currently loaded, without touching the disk. */
    public PlayerProfile cached(UUID uuid) {
       return (PlayerProfile)this.cache.get(uuid);
    }

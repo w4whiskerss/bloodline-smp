@@ -9,7 +9,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.entity.Player;
 
-/** Nature: heals itself, poisons enemies and outlasts people. */
 public final class VerdantBloodline extends AbstractBloodline {
    public VerdantBloodline(BloodlinePlugin plugin) {
       super(plugin, BloodlineType.VERDANT);

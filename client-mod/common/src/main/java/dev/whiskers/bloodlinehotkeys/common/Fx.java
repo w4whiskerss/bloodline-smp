@@ -2,12 +2,10 @@ package dev.whiskers.bloodlinehotkeys.common;
 
 import java.util.Random;
 
-/** What an effect gets to work with: where it plays, which way it points, and shape helpers that spawn particles. */
 public final class Fx {
    public final double x;
    public final double y;
    public final double z;
-   /** Unit vector the effect points along (for dashes and beams). All zero if unknown. */
    public final double dx;
    public final double dy;
    public final double dz;
@@ -30,7 +28,6 @@ public final class Fx {
       this.scale = Math.max(0.1, Math.min(8.0, scale));
    }
 
-   /** Scales a particle count by the player's intensity setting (never below 1). */
    public int count(int base) {
       return base <= 0 ? 0 : Math.max(1, Math.round((float)base * this.intensity));
    }
@@ -39,7 +36,6 @@ public final class Fx {
       this.sink.spawn(particle, px, py, pz, vx, vy, vz);
    }
 
-   /** A flat ring around (cx, cy, cz). {@code outward} pushes particles away from the middle, {@code up} lifts them. */
    public void ring(String particle, double cx, double cy, double cz, double radius, int count, double outward, double up) {
       int n = this.count(count);
 
@@ -51,7 +47,6 @@ public final class Fx {
       }
    }
 
-   /** Particles flying out in every direction. */
    public void burst(String particle, double cx, double cy, double cz, double speed, int count) {
       int n = this.count(count);
 
@@ -68,7 +63,6 @@ public final class Fx {
       }
    }
 
-   /** Particles spread evenly along a straight line. */
    public void line(String particle, double x1, double y1, double z1, double x2, double y2, double z2, int count, double jitter) {
       int n = this.count(count);
 
@@ -78,7 +72,6 @@ public final class Fx {
       }
    }
 
-   /** A jagged lightning-like line. */
    public void bolt(String particle, double x1, double y1, double z1, double x2, double y2, double z2, int segments, double jitter, int perSegment) {
       double px = x1;
       double py = y1;
@@ -96,7 +89,6 @@ public final class Fx {
       }
    }
 
-   /** A spiral around a vertical axis, {@code turns} full turns from y0 to y1. */
    public void helix(String particle, double cx, double y0, double cz, double y1, double radius, double turns, int count, double phase) {
       int n = this.count(count);
 
@@ -107,7 +99,6 @@ public final class Fx {
       }
    }
 
-   /** Random particles inside a vertical cylinder. */
    public void column(String particle, double cx, double cz, double y0, double y1, double radius, int count, double up) {
       int n = this.count(count);
 
@@ -118,7 +109,6 @@ public final class Fx {
       }
    }
 
-   /** Random particles on a flat disc. */
    public void disc(String particle, double cx, double cy, double cz, double radius, int count, double up) {
       this.column(particle, cx, cz, cy, cy, radius, count, up);
    }
