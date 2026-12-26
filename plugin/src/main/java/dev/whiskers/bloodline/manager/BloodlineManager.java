@@ -136,6 +136,7 @@ public final class BloodlineManager {
    private final Set<UUID> clientHotkeyPlayers = ConcurrentHashMap.newKeySet();
    private final Set<UUID> zeroCooldownPlayers = ConcurrentHashMap.newKeySet();
    private final Map<UUID, Long> pendingClientHandshake = new ConcurrentHashMap();
+   private final Map<UUID, String> clientSecrets = new ConcurrentHashMap<>();
    private final Set<BlockKey> protectedCageBlocks = ConcurrentHashMap.newKeySet();
    private final Set<BlockKey> protectedHellDomainBlocks = ConcurrentHashMap.newKeySet();
    private final Set<BlockKey> temporarySurgeWater = ConcurrentHashMap.newKeySet();
@@ -452,6 +453,7 @@ public final class BloodlineManager {
 
       this.stillSince.put(player.getUniqueId(), System.currentTimeMillis());
       this.lastBlocks.put(player.getUniqueId(), player.getLocation().getBlock().getLocation());
+      this.clientSecrets.remove(player.getUniqueId());
       this.beginClientHandshake(player);
       this.scheduleRecipeBookOverride(player, this.plugin.getGameplaySettings().recipeBookJoinDelayTicks());
       if (this.isBloodlineGameplayDisabled(player)) {
@@ -575,6 +577,7 @@ public final class BloodlineManager {
       this.clientHudPlayers.remove(player.getUniqueId());
       this.zeroCooldownPlayers.remove(player.getUniqueId());
       this.pendingClientHandshake.remove(player.getUniqueId());
+      this.clientSecrets.remove(player.getUniqueId());
       this.inputDebounce.remove(player.getUniqueId());
       this.dirtyProfiles.remove(player.getUniqueId());
       BossBar bossBar = (BossBar)this.voidFlightBossBars.remove(player.getUniqueId());
@@ -3135,7 +3138,18 @@ public final class BloodlineManager {
             String special = this.labelForKey(profile, this.specialKey(profile.activeBloodline()));
             String fourth = this.labelForKey(profile, this.fourthKey(profile.activeBloodline()));
             String fifth = this.labelForKey(profile, this.fifthKey(profile.activeBloodline()));
-            player.sendActionBar(Component.text("1:" + primary + " 2:" + secondary + " 3:" + special + " 4:" + fourth + " 5:" + fifth, NamedTextColor.YELLOW));
+            BloodlineType type = profile.activeBloodline();
+            String[] names = {this.primaryAbilityLabel(type), this.secondaryAbilityLabel(type), this.specialAbilityLabel(type), this.fourthAbilityLabel(type), this.fifthAbilityLabel(type)};
+            String[] cooldowns = {primary, secondary, special, fourth, fifth};
+            StringBuilder plain = new StringBuilder();
+            for (int slot = 0; slot < names.length; slot++) {
+               if (!names[slot].equals("Locked")) {
+                  plain.append(slot == 0 ? "" : " ").append(slot + 1).append(':').append(cooldowns[slot]);
+               }
+            }
+
+            Component fallback = Component.text(plain.toString(), NamedTextColor.YELLOW);
+            player.sendActionBar(dev.whiskers.bloodline.util.HudIcons.abilityBar(player, names, cooldowns, fallback));
          }
       }
    }
@@ -4054,11 +4068,17 @@ public final class BloodlineManager {
             for(int z = -blockRadius; z <= blockRadius; ++z) {
                if (!((double)(x * x + z * z) > radius * radius)) {
                   Block block = center.clone().add((double)x, (double)0.0F, (double)z).getBlock();
-                  if (block.getType().isAir()) {
+                  if (block.getType().isAir() || this.isWashableBySurge(block.getType())) {
                      Block below = block.getRelative(0, -1, 0);
                      if (below.getType().isSolid()) {
                         changed.add(new TemporaryWaterBlock(block.getLocation(), block.getBlockData().clone()));
                         this.temporarySurgeWater.add(BloodlineManager.BlockKey.of(block.getLocation()));
+                        Block above = block.getRelative(0, 1, 0);
+                        if (block.getBlockData() instanceof org.bukkit.block.data.Bisected && above.getType() == block.getType()) {
+                           changed.add(new TemporaryWaterBlock(above.getLocation(), above.getBlockData().clone()));
+                           above.setType(Material.AIR, false);
+                        }
+
                         block.setType(Material.WATER, false);
                      }
                   }
@@ -4074,12 +4094,25 @@ public final class BloodlineManager {
       for(TemporaryWaterBlock changed : surge.changedBlocks()) {
          this.temporarySurgeWater.remove(BloodlineManager.BlockKey.of(changed.location()));
          Block block = changed.location().getBlock();
-         if (block.getType() == Material.WATER) {
-            block.setBlockData(changed.originalData(), true);
+         boolean plant = this.isWashableBySurge(changed.originalData().getMaterial());
+         if (block.getType() == Material.WATER || plant && block.getType().isAir()) {
+            block.setBlockData(changed.originalData(), !plant);
          }
       }
 
       this.sweepSurgeWater(surge);
+   }
+
+   private boolean isWashableBySurge(Material material) {
+      return switch (material.name()) {
+         case "GRASS", "SHORT_GRASS", "TALL_GRASS", "FERN", "LARGE_FERN", "DEAD_BUSH", "SHORT_DRY_GRASS", "TALL_DRY_GRASS", "SNOW",
+              "DANDELION", "GOLDEN_DANDELION", "POPPY", "BLUE_ORCHID", "ALLIUM", "AZURE_BLUET", "RED_TULIP", "ORANGE_TULIP", "WHITE_TULIP", "PINK_TULIP",
+              "OXEYE_DAISY", "CORNFLOWER", "LILY_OF_THE_VALLEY", "WITHER_ROSE", "TORCHFLOWER", "OPEN_EYEBLOSSOM", "CLOSED_EYEBLOSSOM",
+              "SUNFLOWER", "LILAC", "ROSE_BUSH", "PEONY",
+              "BUSH", "FIREFLY_BUSH", "RED_SHRUB", "BROWN_MUSHROOM", "RED_MUSHROOM", "MANGROVE_PROPAGULE",
+              "LEAF_LITTER", "WILDFLOWERS", "PINK_PETALS", "MOSS_CARPET", "PALE_MOSS_CARPET" -> true;
+         default -> material.name().endsWith("_SAPLING");
+      };
    }
 
    private Set<BlockKey> snapshotWater(Location center, int radius) {
@@ -4389,6 +4422,10 @@ public final class BloodlineManager {
          switch (parts[0]) {
             case "HELLO":
                this.markClientHud(player);
+               this.sendClientSecret(player);
+               break;
+            case "CONNECT":
+               this.connectClient(player, parts.length > 1 ? parts[1] : "");
                break;
             case "FX_CAPS":
                this.fxService.setCapability(player, parts.length > 1 && parts[1].equals("enabled=true"));
@@ -4443,6 +4480,20 @@ public final class BloodlineManager {
          long fourthRemaining = this.remainingCooldown(profile, fourthKey);
          long fifthRemaining = this.remainingCooldown(profile, fifthKey);
          this.sendPayload(player, this.buildPacket("SYNC", "bloodline", active.key(), "bloodlineName", active.displayName(), "level", Integer.toString(profile.activeLevel()), "mode", this.plugin.getGameplaySettings().gameplayMode().name(), "worldDisabled", Boolean.toString(this.isBloodlineGameplayDisabled(player)), "zeroCooldown", Boolean.toString(this.zeroCooldownPlayers.contains(player.getUniqueId())), "omniHeld", "false", "primaryName", this.primaryAbilityLabel(active), "secondaryName", this.secondaryAbilityLabel(active), "specialName", this.specialAbilityLabel(active), "fourthName", this.fourthAbilityLabel(active), "fifthName", this.fifthAbilityLabel(active), "primaryIcon", this.iconKey(primaryKey), "secondaryIcon", this.iconKey(secondaryKey), "specialIcon", this.iconKey(specialKey), "fourthIcon", this.iconKey(fourthKey), "fifthIcon", this.iconKey(fifthKey), "primaryRemaining", Long.toString(primaryRemaining), "secondaryRemaining", Long.toString(secondaryRemaining), "specialRemaining", Long.toString(specialRemaining), "fourthRemaining", Long.toString(fourthRemaining), "fifthRemaining", Long.toString(fifthRemaining), "primaryTotal", Long.toString(this.cooldownDurationMillis(profile, primaryKey)), "secondaryTotal", Long.toString(this.cooldownDurationMillis(profile, secondaryKey)), "specialTotal", Long.toString(this.cooldownDurationMillis(profile, specialKey)), "fourthTotal", Long.toString(this.cooldownDurationMillis(profile, fourthKey)), "fifthTotal", Long.toString(this.cooldownDurationMillis(profile, fifthKey)), "secondaryCharges", "0", "timerLabel", this.currentTimerLabel(active), "timerRemaining", Long.toString(this.currentTimerRemaining(player, active)), "timerTotal", Long.toString(this.currentTimerTotal(player, active)), "primaryUnlocked", Boolean.toString(profile.activeLevel() >= 1), "secondaryUnlocked", Boolean.toString(profile.activeLevel() >= 2), "specialUnlocked", Boolean.toString(profile.activeLevel() >= 3), "fourthUnlocked", Boolean.toString(profile.activeLevel() >= 4), "fifthUnlocked", Boolean.toString(profile.activeLevel() >= 5)));
+      }
+   }
+
+   private void sendClientSecret(Player player) {
+      String secret = this.clientSecrets.computeIfAbsent(player.getUniqueId(), (id) -> UUID.randomUUID().toString());
+      this.sendPayload(player, this.buildPacket("SECRET", "value", secret));
+   }
+
+   private void connectClient(Player player, String answer) {
+      String secret = this.clientSecrets.get(player.getUniqueId());
+      if (secret != null && answer.equals("secret=" + secret)) {
+         this.markClientHotkeys(player);
+      } else {
+         this.debugClientMod(player, "Rejected connect: secret does not match.");
       }
    }
 

@@ -20,10 +20,6 @@ public final class Util {
       return value.length() <= maxLength ? value : value.substring(0, maxLength - 1) + ".";
    }
 
-   public static String normalizeServerAddress(String value) {
-      return value == null ? "" : value.trim().toLowerCase();
-   }
-
    public static String formatMillis(long millis) {
       long totalSeconds = Math.max(0L, millis / 1000L);
       long minutes = totalSeconds / 60L;

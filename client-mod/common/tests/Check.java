@@ -73,12 +73,18 @@ public class Check {
 
       ClientSettings cs = new ClientSettings(cfg);
       cs.load();
-      check(cs.addServer("  My.Server:25565 ") && cs.matches("my.server:25565"), "add server normalises and matches");
       cs.save();
       ClientSettings cs2 = new ClientSettings(cfg); cs2.load();
-      check(cs2.matches("my.server:25565") && cs2.matches("195.1.18.60:15517"), "settings persist; built-in servers match");
-      cs2.removeServer("MY.SERVER:25565");
-      check(!cs2.matches("my.server:25565"), "remove server");
+      check(cs2.fxEnabled, "settings persist");
+
+      s.resetAll();
+      check(s.takeConnectPayload() == null, "nothing to send without a secret");
+      s.handlePayload("SECRET\u001fvalue=abc-123");
+      check("CONNECT\u001fsecret=abc-123".equals(s.takeConnectPayload()) && s.takeConnectPayload() == null, "secret is answered once");
+      check(!s.hotkeyHandshakeActive, "a secret alone does not enable hotkeys");
+      s.handlePayload("SECRET\u001fvalue=stale");
+      s.resetConnection();
+      check(s.takeConnectPayload() == null, "reconnect drops the old secret");
 
       s.resetAll();
       check(!s.hotkeyHandshakeActive && s.hud.bloodlineName.equals("Bloodline") && s.shouldSendHello(), "reset clears state");
@@ -162,9 +168,9 @@ public class Check {
       check(spawned.isEmpty(), "FX messages without a usable id are ignored");
       check("FX_CAPS\u001fenabled=true".equals(ClientSession.fxCapsPayload(true)), "FX_CAPS payload");
 
-      fxs.fxEnabled = false; fxs.fxIntensity = 1.5F; fxs.addServer("x.y:1"); fxs.save();
+      fxs.fxEnabled = false; fxs.fxIntensity = 1.5F; fxs.save();
       ClientSettings back = new ClientSettings(dir.resolve("fx.properties")); back.load();
-      check(!back.fxEnabled && back.fxIntensity == 1.5F && back.matches("x.y:1"), "effect settings persist next to the server list");
+      check(!back.fxEnabled && back.fxIntensity == 1.5F, "effect settings persist");
       Properties raw = new Properties(); raw.setProperty("fx_intensity", "99"); raw.setProperty("fx_enabled", "true");
       java.io.OutputStream os = Files.newOutputStream(dir.resolve("fx2.properties")); raw.store(os, ""); os.close();
       ClientSettings clamped = new ClientSettings(dir.resolve("fx2.properties")); clamped.load();

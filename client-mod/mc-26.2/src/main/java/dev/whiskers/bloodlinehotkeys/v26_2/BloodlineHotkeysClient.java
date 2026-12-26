@@ -9,7 +9,6 @@ import dev.whiskers.bloodlinehotkeys.common.HudGeometry;
 import dev.whiskers.bloodlinehotkeys.common.HudLayoutConfig;
 import dev.whiskers.bloodlinehotkeys.common.HudPainter;
 import dev.whiskers.bloodlinehotkeys.common.KeyLabels;
-import dev.whiskers.bloodlinehotkeys.common.Util;
 import java.nio.file.Path;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -27,7 +26,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
@@ -48,7 +46,6 @@ public class BloodlineHotkeysClient implements ClientModInitializer {
    private boolean fxCapsSent;
    private BloodlineNetworkBridge networkBridge;
    private final KeyMapping[] keys = new KeyMapping[5];
-   private KeyMapping configureServerKey;
    private KeyMapping editHudKey;
 
    private static Path configPath() {
@@ -65,7 +62,6 @@ public class BloodlineHotkeysClient implements ClientModInitializer {
       this.keys[2] = this.registerKey("key.bloodline.special", 78);
       this.keys[3] = this.registerKey("key.bloodline.fourth", 71);
       this.keys[4] = this.registerKey("key.bloodline.fifth", 72);
-      this.configureServerKey = this.registerKey("key.bloodline.configure_server", 79);
       this.editHudKey = this.registerKey("key.bloodline.edit_hud", 73);
       this.session.fxListener = this.fx;
       this.networkBridge = new VersionedBloodlineNetworkBridge(this.session::handlePayload);
@@ -107,21 +103,18 @@ public class BloodlineHotkeysClient implements ClientModInitializer {
    private void tickClient(Minecraft client) {
       this.fx.tick();
       if (client.player != null && client.getConnection() != null) {
-         while (this.configureServerKey.consumeClick() && client.gui.screen() == null) {
-            client.gui.setScreen(new ServerHandshakeConfigScreen(client.gui.screen()));
-         }
-
          while (this.editHudKey.consumeClick() && client.gui.screen() == null) {
             client.gui.setScreen(new AbilityHudEditorScreen(client.gui.screen()));
          }
 
-         if (!this.session.serverDetected && this.session.shouldSendHello()) {
+         if (!this.session.hotkeyHandshakeActive && this.session.shouldSendHello()) {
             this.sendOpcode("HELLO");
             this.session.lastHelloAt = System.currentTimeMillis();
          }
 
-         if (!this.session.handshakeCommandSent) {
-            this.attemptConfiguredHandshake(client);
+         String connectPayload = this.session.takeConnectPayload();
+         if (connectPayload != null) {
+            this.sendOpcode(connectPayload);
          }
 
          if (this.session.hotkeyHandshakeActive && !this.fxCapsSent) {
@@ -167,17 +160,6 @@ public class BloodlineHotkeysClient implements ClientModInitializer {
          double dx = -Math.sin(yaw);
          double dz = Math.cos(yaw);
          this.fxControls.preview(client.player.getX() + dx * 3.0, client.player.getY(), client.player.getZ() + dz * 3.0, dx, 0.0, dz);
-      }
-   }
-
-   private void attemptConfiguredHandshake(Minecraft client) {
-      ServerData serverEntry = client.getCurrentServer();
-      if (serverEntry != null && serverEntry.ip != null) {
-         String currentAddress = Util.normalizeServerAddress(serverEntry.ip);
-         if (this.settings.matches(currentAddress)) {
-            client.getConnection().sendCommand(ClientSession.HANDSHAKE_COMMAND);
-            this.session.handshakeCommandSent = true;
-         }
       }
    }
 
@@ -253,12 +235,6 @@ public class BloodlineHotkeysClient implements ClientModInitializer {
          int centerX = this.width / 2;
          int centerY = this.height / 2;
          this.clearWidgets();
-         this.addRenderableWidget(Button.builder(Component.literal("Auto Handshake Servers"), (button) -> {
-            if (this.minecraft != null) {
-               this.minecraft.gui.setScreen(BloodlineHotkeysClient.this.new ServerHandshakeConfigScreen(this));
-            }
-
-         }).bounds(centerX - 100, centerY - 70, 200, 20).build());
          this.addRenderableWidget(Button.builder(Component.literal("Edit Ability HUD"), (button) -> {
             if (this.minecraft != null) {
                this.minecraft.gui.setScreen(BloodlineHotkeysClient.this.new AbilityHudEditorScreen(this));
@@ -299,90 +275,6 @@ public class BloodlineHotkeysClient implements ClientModInitializer {
          context.centeredText(this.font, this.title, this.width / 2, this.height / 2 - 92, opaque(16777215));
          context.centeredText(this.font, Component.literal(this.previewButton.active ? "Effects are drawn by the mod; players without it see vanilla particles" : "Join a world to preview effects"), this.width / 2, this.height / 2 + 96, opaque(11184810));
          context.centeredText(this.font, Component.literal("Ability keys are under Options > Controls > Key Binds"), this.width / 2, this.height / 2 + 108, opaque(13158600));
-      }
-   }
-
-   private final class ServerHandshakeConfigScreen extends Screen {
-      private final Screen parent;
-      private EditBox addressField;
-
-      private ServerHandshakeConfigScreen(Screen parent) {
-         super(Component.literal("Bloodline Handshake Server"));
-         this.parent = parent;
-      }
-
-      protected void init() {
-         int centerX = this.width / 2;
-         int centerY = this.height / 2;
-         this.clearWidgets();
-         this.addressField = new EditBox(this.font, centerX - 110, centerY - 78, 220, 20, Component.literal("Server IP:Port"));
-         this.addressField.setMaxLength(255);
-         this.addressField.setValue(BloodlineHotkeysClient.this.settings.handshakeServerAddresses.isEmpty() ? "" : BloodlineHotkeysClient.this.settings.handshakeServerAddresses.get(0));
-         this.addWidget(this.addressField);
-         this.setInitialFocus(this.addressField);
-         this.addRenderableWidget(Button.builder(Component.literal("Add Server"), (button) -> {
-            if (BloodlineHotkeysClient.this.settings.addServer(this.addressField.getValue())) {
-               BloodlineHotkeysClient.this.settings.save();
-               this.init();
-            }
-
-         }).bounds(centerX - 110, centerY - 50, 105, 20).build());
-         this.addRenderableWidget(Button.builder(Component.literal("Done"), (button) -> {
-            if (this.minecraft != null) {
-               this.minecraft.gui.setScreen(this.parent);
-            }
-
-         }).bounds(centerX + 5, centerY - 50, 105, 20).build());
-         int listY = centerY - 18;
-         int maxRows = Math.min(4, BloodlineHotkeysClient.this.settings.handshakeServerAddresses.size());
-
-         for(int index = 0; index < maxRows; ++index) {
-            String address = BloodlineHotkeysClient.this.settings.handshakeServerAddresses.get(index);
-            int rowY = listY + index * 22;
-            this.addRenderableWidget(Button.builder(Component.literal("Delete"), (button) -> {
-               BloodlineHotkeysClient.this.settings.removeServer(address);
-               BloodlineHotkeysClient.this.settings.save();
-               this.init();
-            }).bounds(centerX + 40, rowY - 2, 70, 20).build());
-         }
-
-      }
-
-      public void onClose() {
-         if (this.minecraft != null) {
-            this.minecraft.gui.setScreen(this.parent);
-         }
-
-      }
-
-      public void extractRenderState(GuiGraphicsExtractor context, int mouseX, int mouseY, float delta) {
-         super.extractRenderState(context, mouseX, mouseY, delta);
-         int centerX = this.width / 2;
-         int centerY = this.height / 2;
-         context.centeredText(this.font, this.title, centerX, centerY - 104, opaque(16777215));
-         context.centeredText(this.font, Component.literal("Saved servers auto-run /bloodlinehandshake"), centerX, centerY - 92, opaque(13158600));
-         context.centeredText(this.font, Component.literal("Saved: " + BloodlineHotkeysClient.this.settings.handshakeServerAddresses.size()), centerX, centerY - 80, opaque(11554896));
-         if (this.addressField != null) {
-            this.addressField.extractRenderState(context, mouseX, mouseY, delta);
-         }
-
-         if (BloodlineHotkeysClient.this.settings.handshakeServerAddresses.isEmpty()) {
-            context.centeredText(this.font, Component.literal("No saved servers yet"), centerX, centerY - 8, opaque(10132122));
-         } else {
-            int listY = centerY - 18;
-
-            for(int index = 0; index < Math.min(4, BloodlineHotkeysClient.this.settings.handshakeServerAddresses.size()); ++index) {
-               context.text(this.font, BloodlineHotkeysClient.this.settings.handshakeServerAddresses.get(index), centerX - 110, listY + index * 22 + 4, opaque(16777215));
-            }
-         }
-
-         int builtinsY = centerY + 74;
-         context.centeredText(this.font, Component.literal("Built-in (always auto-handshake):"), centerX, builtinsY, opaque(13158600));
-
-         for(int index = 0; index < ClientSettings.BUILTIN_AUTO_HANDSHAKE_SERVERS.size(); ++index) {
-            context.text(this.font, ClientSettings.BUILTIN_AUTO_HANDSHAKE_SERVERS.get(index), centerX - 110, builtinsY + 12 + index * 12, opaque(-5222320));
-         }
-
       }
    }
 

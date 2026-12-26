@@ -39,7 +39,7 @@ Each `mc-*` folder is a normal Gradle project that also compiles `../common` and
 | Popup colours | `common/.../Util.java` (`popupColor`) |
 | What the server sends and how it is read | `common/.../ClientSession.java` |
 | Where boxes go, window-size scaling | `common/.../HudGeometry.java`, `HudLayoutConfig.java` |
-| Auto-handshake server list and effect settings | `common/.../ClientSettings.java` |
+| Effect settings | `common/.../ClientSettings.java` |
 | Ability particle effects | `common/.../Effects.java` (shapes in `Fx.java`, runner in `FxEngine.java`) |
 | Mod Menu effect buttons (on/off, intensity, preview) | `common/.../FxControls.java` |
 | Particle sprites | `common/src/main/resources/assets/bloodlinesmp` (`particles/*.json` + `textures/particle/*.png`); names listed in `CustomParticles.java` |

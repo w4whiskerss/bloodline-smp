@@ -6,8 +6,10 @@ All messages travel on the plugin channel `bloodline:main` as one string; parts 
 ## Existing
 | Direction | Message | Meaning |
 |---|---|---|
-| client -> server | `HELLO` | client announces itself (repeated until answered) |
-| server -> client | `HELLO_ACK`, `HOTKEYS_ACK` | handshake accepted |
+| client -> server | `HELLO` | client asks to connect (once a second until `HOTKEYS_ACK`) |
+| server -> client | `SECRET|value=..` | random secret, one per player per join |
+| client -> server | `CONNECT|secret=..` | client returns the secret |
+| server -> client | `HELLO_ACK`, `HOTKEYS_ACK` | secret accepted, hotkeys on |
 | server -> client | `SYNC|bloodline=..|level=..|...` | everything the HUD shows |
 | server -> client | `POPUP|message=..|color=..` | popup above the status bar |
 | client -> server | `ABILITY|PRIMARY` (or SECONDARY, SPECIAL, FOURTH, FIFTH) | a hotkey was pressed |
@@ -29,3 +31,5 @@ Effects are defined in `common/src/main/java/.../common/Effects.java`; add one t
 ### Single player
 The effects engine does not care where an effect event comes from. A single-player implementation only has to call
 `FxEngine.play(...)` when an ability fires.
+
+Older mods: the `/bloodlinehandshake` command still enables hotkeys; they ignore `SECRET`.

@@ -6,18 +6,17 @@ import java.util.List;
 import java.util.Map;
 
 public final class ClientSession {
-   public static final String HANDSHAKE_COMMAND = "bloodlinehandshake";
    public final HudState hud = new HudState();
    public FxListener fxListener;
    public boolean serverDetected;
    public boolean hotkeyHandshakeActive;
-   public boolean handshakeCommandSent;
+   private String secret;
    public long lastHelloAt;
 
    public void resetConnection() {
       this.serverDetected = false;
       this.hotkeyHandshakeActive = false;
-      this.handshakeCommandSent = false;
+      this.secret = null;
       this.lastHelloAt = 0L;
    }
 
@@ -28,6 +27,16 @@ public final class ClientSession {
 
    public boolean shouldSendHello() {
       return this.lastHelloAt == 0L || System.currentTimeMillis() - this.lastHelloAt >= 1000L;
+   }
+
+   public String takeConnectPayload() {
+      if (this.secret == null) {
+         return null;
+      }
+
+      String payload = "CONNECT\u001fsecret=" + this.secret;
+      this.secret = null;
+      return payload;
    }
 
    public static String fxCapsPayload(boolean enabled) {
@@ -44,7 +53,9 @@ public final class ClientSession {
          String[] sections = payload.split("\u001f");
          if (sections.length != 0) {
             String opcode = sections[0];
-            if (opcode.equals("HELLO_ACK")) {
+            if (opcode.equals("SECRET")) {
+               this.secret = parseData(sections).get("value");
+            } else if (opcode.equals("HELLO_ACK")) {
                this.hud.lastSyncAt = System.currentTimeMillis();
             } else if (opcode.equals("HOTKEYS_ACK")) {
                this.hotkeyHandshakeActive = true;
