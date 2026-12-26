@@ -14,6 +14,8 @@ universal/     fabric.mod.json for the single combined jar
 build.gradle   Root build: builds every version, then merges them into one jar (tools/ holds the merger)
 tools/         MergeUniversal.java (the jar merger) and MergeCheck.java (its tests)
 mc-26.2/       Minecraft 26.2     (Fabric, no remapping, Java 25)         classes in dev.whiskers.bloodlinehotkeys.v26_2
+mc-26.3/       Minecraft 26.3     (Fabric, no remapping, Java 25, Loom 1.19.4)     classes in dev.whiskers.bloodlinehotkeys.v26_3
+mc-26.4/       Minecraft 26.4     (Fabric, no remapping, Java 25, Loom 1.19.7)     classes in dev.whiskers.bloodlinehotkeys.v26_4
 mc-1.21.11/    Minecraft 1.21.11  (Fabric, Mojang mappings, Java 21)      classes in dev.whiskers.bloodlinehotkeys.v1_21_11
 mc-1.18.2/     Minecraft 1.17-1.18.x (Fabric, Yarn 1.18.2, Java 16 output) classes in dev.whiskers.bloodlinehotkeys.v1_18_2
 mc-1.19.2/     Minecraft 1.19.1-1.19.2 (Fabric, Yarn 1.19.2, Java 17)      classes in dev.whiskers.bloodlinehotkeys.v1_19_2
@@ -60,7 +62,7 @@ gradle check                # all tests: shared code (checkShared), version dete
 ```
 
 The root `build.gradle` includes the three `mc-*` folders as a Gradle composite build, so every version keeps its own Loom plugin, mappings and Java level.
-Run Gradle on JDK 25 (the 26.2 module compiles for Java 25; the others build fine on it). Set the combined jar's version with `universal_version` in `gradle.properties`.
+Run Gradle on JDK 25 (the 26.x modules compile for Java 25; the others build fine on it). The 26.3 and 26.4 modules need Loom 1.19.4 / 1.19.7, which Fabric API builds with Gradle 9.9.2, so use Gradle 9.9.2 or newer. Set the combined jar's version with `universal_version` in `gradle.properties`.
 
 Requirements: Gradle 9.x and JDK 25 (JDK 21 is enough for `-p mc-1.21.11` / `-p mc-1.16.5` alone). Check `fabric_api_version` in `mc-1.21.11/gradle.properties` against the Fabric API builds that exist for 1.21.11.
 
@@ -97,6 +99,8 @@ Things it found that a plain compile would not:
 - 1.17-1.18.x is compiled against 1.18.2 only, so test it on 1.17.1 as well; it stops at 1.19 because chat commands changed there.
 - 1.19.1-1.19.2, 1.19.3-1.19.4 and 1.20-1.20.4 are each compiled against one version (1.19.2, 1.19.4, 1.20.1), so test both ends of each range. 1.19.0 is not supported (1.19.1 changed chat commands again). 1.20.5 and 1.20.6 have their own bridge because networking was rewritten there (CustomPayload).
 - 1.20.5-1.20.6, 1.21-1.21.1, 1.21.2-1.21.5 and 1.21.6-1.21.8 are each compiled against one version (1.20.6, 1.21.1, 1.21.5, 1.21.8): test both ends of each range. What changes between them: 1.20.5 networking (CustomPayload), 1.21 `Identifier.of`, 1.21.2 `drawTexture` takes a render-layer function, 1.21.6 it takes a render pipeline and text colours need an alpha.
+- 26.x is unobfuscated, so a jar built for one 26.x version does not run on the next. 26.3 and 26.4 each have their own module. 26.3 replaced GLFW with SDL (key codes and mouse-button numbers changed, so the default keys use `InputConstants.KEY_*` and the editor converts the button via `InputConstants.MOUSE_BUTTON_LEFT`) and moved `RenderPipeline` to another package. 26.4 changed the GUI render API: `extractRenderState(graphics)` / `extractBackground(graphics)` no longer receive mouse or delta, the HUD element takes only `graphics`, and blits use `GuiPipeline.TEXTURED`. These were taken from Fabric API's own 26.3 and 26.4 sources (imports, mixin signatures and call shapes), not from a compile. 26.3.x and 26.4.x patch releases (such as 26.4.1) are assumed to keep the same API.
+- 1.17.x is covered by the 1.17-1.18.x bridge. On 1.17 the Fabric API mod id is `fabric` (1.18 provides it as `fabric-api` plus `fabric`), so that module's standalone jar depends on `fabric` to load on both.
 - 1.21.9-1.21.10 is compiled against 1.21.10 and covers the reworked input events (Click, KeyInput, CharInput), key binding categories and `HudElementRegistry`. 1.21.11 keeps its own Mojang-mapped module. The Yarn audit suggests the 1.21.10 bridge would also run on 1.21.11, so `mc-1.21.11` could eventually be dropped; that has not been tested.
 - Between 1.19.4 and 1.20 the HUD and screens moved from MatrixStack to DrawContext; the 1.20 bridge draws its own dim screen background because Screen.renderBackground changed signature in 1.20.2.
 - The 1.16.5 Mod Menu button now uses the `com.terraformersmc.modmenu` package like the other versions. Mod Menu 1.14.x for 1.16.x used the old `io.github.prospector.modmenu` package; with that old Mod Menu installed the game would fail to start, so test the 1.16.5 jar with the Mod Menu version you actually use.

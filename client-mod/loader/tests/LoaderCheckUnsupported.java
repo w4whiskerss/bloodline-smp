@@ -15,7 +15,7 @@ public class LoaderCheckUnsupported {
       Logger.getLogger("bloodline_hotkeys").setLevel(Level.OFF);
       List<URL> urls = new ArrayList<URL>();
       for (String path : System.getProperty("java.class.path").split(File.pathSeparator)) urls.add(new File(path).toURI().toURL());
-      for (String version : new String[]{"1.12.2", "1.21.12", "26.3", "24w14a", "null"}) {
+      for (String version : new String[]{"1.12.2", "1.21.12", "26.5", "24w14a", "null"}) {
          URLClassLoader isolated = new URLClassLoader(urls.toArray(new URL[0]), null);
          Class<?> runner = Class.forName("LoaderCheckUnsupported$Run", true, isolated);
          Method run = runner.getMethod("run", String.class);

@@ -44,7 +44,9 @@ public final class BridgeSelector {
       new Bridge("v1_21_8", "1.21.6", "1.21.9", "1.21.6-1.21.8"),
       new Bridge("v1_21_10", "1.21.9", "1.21.11", "1.21.9-1.21.10"),
       new Bridge("v1_21_11", "1.21.11", "1.21.12", "1.21.11"),
-      new Bridge("v26_2", "26.2", "26.3", "26.2.x")
+      new Bridge("v26_2", "26.2", "26.3", "26.2.x"),
+      new Bridge("v26_3", "26.3", "26.4", "26.3.x"),
+      new Bridge("v26_4", "26.4", "26.5", "26.4.x")
    };
 
    private BridgeSelector() {

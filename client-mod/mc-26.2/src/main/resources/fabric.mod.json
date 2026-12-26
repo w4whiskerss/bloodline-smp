@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "bloodline_hotkeys",
-  "version": "2.9.6+26.2",
+  "version": "3.0.0+26.2",
   "name": "Bloodline Hotkeys",
   "description": "Client hotkeys for BloodlineSMP abilities.",
   "icon": "icon.png",

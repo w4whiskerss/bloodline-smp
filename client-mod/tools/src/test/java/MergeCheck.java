@@ -60,7 +60,7 @@ public class MergeCheck {
             check(r.bridgeMajors.toString().equals("{v1_16_5=52, v1_21_11=65, v26_2=69}"), "bridges keep their own Java versions: " + r.bridgeMajors);
             String m = new String(z.getInputStream(z.getEntry("fabric.mod.json")).readAllBytes(), StandardCharsets.UTF_8);
             check(m.contains("\"version\": \"9.9.9\"") && m.contains("dev.whiskers.bloodlinehotkeys.BloodlineHotkeysEntry"), "fabric.mod.json: version filled in, shared entrypoints");
-            check(m.contains("\"1.16.x\", \">=1.17 <1.19\", \">=1.19.1 <1.21.11\", \"1.21.11\", \"~26.2\""), "fabric.mod.json lists every supported Minecraft version");
+            check(m.contains("\"1.16.x\", \">=1.17 <1.19\", \">=1.19.1 <1.21.11\", \"1.21.11\", \"~26.2\", \"~26.3\", \"~26.4\""), "fabric.mod.json lists every supported Minecraft version");
             int assets = 0;
             for (java.util.Enumeration<? extends ZipEntry> e = z.entries(); e.hasMoreElements();) if (e.nextElement().getName().endsWith("a.json")) assets++;
             check(assets == 1, "assets are included once");

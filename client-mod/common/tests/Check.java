@@ -219,11 +219,14 @@ public class Check {
       check(id("1.21.11").equals("v1_21_11"), "1.21.11 keeps its own bridge");
       check(id("1.16.5").equals("v1_16_5") && id("1.17").equals("v1_18_2"), "1.16 and 1.17 do not overlap");
       check(id("1.21.12").equals("none"), "1.21.12 has no bridge");
-      check(id("26.3").equals("none"), "26.3 has no bridge yet");
+      check(id("26.3").equals("v26_3") && id("26.3.1").equals("v26_3"), "26.3 and 26.3.1 use the 26.3 bridge");
+      check(id("26.4").equals("v26_4") && id("26.4.1").equals("v26_4"), "26.4 and 26.4.1 use the 26.4 bridge");
+      check(id("26.5").equals("none") && id("27.0").equals("none"), "26.5 and later have no bridge yet");
+      check(id("26.1").equals("none"), "26.1 has no bridge (26.2 was the first built)");
       check(id("24w14a").equals("none"), "old snapshot names are rejected, not guessed");
       check(id("").equals("none") && id(null).equals("none"), "empty and null versions are rejected");
       check(BridgeSelector.select("1.21.11").entryClass().equals("dev.whiskers.bloodlinehotkeys.v1_21_11.BloodlineHotkeysClient"), "entry class name follows the package convention");
-      check(BridgeSelector.supportedVersions().equals("1.16.x, 1.17-1.18.x, 1.19.1-1.19.2, 1.19.3-1.19.4, 1.20-1.20.4, 1.20.5-1.20.6, 1.21-1.21.1, 1.21.2-1.21.5, 1.21.6-1.21.8, 1.21.9-1.21.10, 1.21.11, 26.2.x"), "supported list for messages: " + BridgeSelector.supportedVersions());
+      check(BridgeSelector.supportedVersions().equals("1.16.x, 1.17-1.18.x, 1.19.1-1.19.2, 1.19.3-1.19.4, 1.20-1.20.4, 1.20.5-1.20.6, 1.21-1.21.1, 1.21.2-1.21.5, 1.21.6-1.21.8, 1.21.9-1.21.10, 1.21.11, 26.2.x, 26.3.x, 26.4.x"), "supported list for messages: " + BridgeSelector.supportedVersions());
       System.out.println(fails == 0 ? "ALL PASSED" : fails + " FAILED");
       System.exit(fails == 0 ? 0 : 1);
    }
