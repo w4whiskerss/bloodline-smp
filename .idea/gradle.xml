@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="GradleMigrationSettings" migrationVersion="1" />
+  <component name="GradleSettings">
+    <option name="linkedExternalProjectsSettings">
+      <GradleProjectSettings>
+        <option name="distributionType" value="LOCAL" />
+        <option name="externalProjectPath" value="$PROJECT_DIR$/bloodline-smp-legacy" />
+        <option name="gradleJvm" value="openjdk-27" />
+        <option name="myGradleHome" value="C:\Gradle\gradle-9.9.4-bin\gradle-9.9.4" />
+      </GradleProjectSettings>
+      <GradleProjectSettings>
+        <compositeConfiguration>
+          <compositeBuild compositeDefinitionSource="SCRIPT">
+            <builds>
+              <build path="$PROJECT_DIR$/client-mod/mc-1.16.5" name="bloodline-hotkeys-1.16.5">
+                <projects>
+                  <project path="$PROJECT_DIR$/client-mod/mc-1.16.5" />
+                </projects>
+              </build>
+              <build path="$PROJECT_DIR$/client-mod/mc-1.18.2" name="bloodline-hotkeys-1.18.2">
+                <projects>
+                  <project path="$PROJECT_DIR$/client-mod/mc-1.18.2" />
+                </projects>
+              </build>
+              <build path="$PROJECT_DIR$/client-mod/mc-1.19.2" name="bloodline-hotkeys-1.19.2">
+                <projects>
+                  <project path="$PROJECT_DIR$/client-mod/mc-1.19.2" />
+                </projects>
+              </build>
+              <build path="$PROJECT_DIR$/client-mod/mc-1.19.4" name="bloodline-hotkeys-1.19.4">
+                <projects>
+                  <project path="$PROJECT_DIR$/client-mod/mc-1.19.4" />
+                </projects>
+              </build>
+              <build path="$PROJECT_DIR$/client-mod/mc-1.20.1" name="bloodline-hotkeys-1.20.1">
+                <projects>
+                  <project path="$PROJECT_DIR$/client-mod/mc-1.20.1" />
+                </projects>
+              </build>
+              <build path="$PROJECT_DIR$/client-mod/mc-1.20.6" name="bloodline-hotkeys-1.20.6">
+                <projects>
+                  <project path="$PROJECT_DIR$/client-mod/mc-1.20.6" />
+                </projects>
+              </build>
+              <build path="$PROJECT_DIR$/client-mod/mc-1.21.1" name="bloodline-hotkeys-1.21.1">
+                <projects>
+                  <project path="$PROJECT_DIR$/client-mod/mc-1.21.1" />
+                </projects>
+              </build>
+              <build path="$PROJECT_DIR$/client-mod/mc-1.21.10" name="bloodline-hotkeys-1.21.10">
+                <projects>
+                  <project path="$PROJECT_DIR$/client-mod/mc-1.21.10" />
+                </projects>
+              </build>
+              <build path="$PROJECT_DIR$/client-mod/mc-1.21.11" name="bloodline-hotkeys-1.21.11">
+                <projects>
+                  <project path="$PROJECT_DIR$/client-mod/mc-1.21.11" />
+                </projects>
+              </build>
+              <build path="$PROJECT_DIR$/client-mod/mc-1.21.5" name="bloodline-hotkeys-1.21.5">
+                <projects>
+                  <project path="$PROJECT_DIR$/client-mod/mc-1.21.5" />
+                </projects>
+              </build>
+              <build path="$PROJECT_DIR$/client-mod/mc-1.21.8" name="bloodline-hotkeys-1.21.8">
+                <projects>
+                  <project path="$PROJECT_DIR$/client-mod/mc-1.21.8" />
+                </projects>
+              </build>
+              <build path="$PROJECT_DIR$/client-mod/mc-26.2" name="bloodline-hotkeys-26.2">
+                <projects>
+                  <project path="$PROJECT_DIR$/client-mod/mc-26.2" />
+                </projects>
+              </build>
+              <build path="$PROJECT_DIR$/client-mod/mc-26.3" name="bloodline-hotkeys-26.3">
+                <projects>
+                  <project path="$PROJECT_DIR$/client-mod/mc-26.3" />
+                </projects>
+              </build>
+              <build path="$PROJECT_DIR$/client-mod/mc-26.4" name="bloodline-hotkeys-26.4">
+                <projects>
+                  <project path="$PROJECT_DIR$/client-mod/mc-26.4" />
+                </projects>
+              </build>
+            </builds>
+          </compositeBuild>
+        </compositeConfiguration>
+        <option name="distributionType" value="LOCAL" />
+        <option name="externalProjectPath" value="$PROJECT_DIR$/client-mod" />
+        <option name="gradleJvm" value="temurin-26" />
+        <option name="modules">
+          <set>
+            <option value="$PROJECT_DIR$/client-mod" />
+            <option value="$PROJECT_DIR$/client-mod/mc-1.16.5" />
+            <option value="$PROJECT_DIR$/client-mod/mc-1.18.2" />
+            <option value="$PROJECT_DIR$/client-mod/mc-1.19.2" />
+            <option value="$PROJECT_DIR$/client-mod/mc-1.19.4" />
+            <option value="$PROJECT_DIR$/client-mod/mc-1.20.1" />
+            <option value="$PROJECT_DIR$/client-mod/mc-1.20.6" />
+            <option value="$PROJECT_DIR$/client-mod/mc-1.21.1" />
+            <option value="$PROJECT_DIR$/client-mod/mc-1.21.10" />
+            <option value="$PROJECT_DIR$/client-mod/mc-1.21.11" />
+            <option value="$PROJECT_DIR$/client-mod/mc-1.21.5" />
+            <option value="$PROJECT_DIR$/client-mod/mc-1.21.8" />
+            <option value="$PROJECT_DIR$/client-mod/mc-26.2" />
+            <option value="$PROJECT_DIR$/client-mod/mc-26.3" />
+            <option value="$PROJECT_DIR$/client-mod/mc-26.4" />
+          </set>
+        </option>
+        <option name="myGradleHome" value="C:\Gradle\gradle-9.9.4-bin\gradle-9.9.4" />
+      </GradleProjectSettings>
+      <GradleProjectSettings>
+        <option name="distributionType" value="LOCAL" />
+        <option name="externalProjectPath" value="$PROJECT_DIR$/plugin" />
+        <option name="gradleJvm" value="temurin-26" />
+        <option name="modules">
+          <set>
+            <option value="$PROJECT_DIR$/plugin" />
+          </set>
+        </option>
+        <option name="myGradleHome" value="C:\Gradle\gradle-9.9.4-bin\gradle-9.9.4" />
+      </GradleProjectSettings>
+    </option>
+  </component>
+</project>

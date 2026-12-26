@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "bloodline_hotkeys",
+  "version": "3.0.0+26.3",
+  "name": "Bloodline Hotkeys",
+  "description": "Client hotkeys for BloodlineSMP abilities.",
+  "icon": "icon.png",
+  "authors": ["w4whiskers"],
+  "contact": {},
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.whiskers.bloodlinehotkeys.BloodlineHotkeysEntry"],
+    "modmenu": ["dev.whiskers.bloodlinehotkeys.BloodlineModMenuEntry"]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.3",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": "*"
+  }
+}
